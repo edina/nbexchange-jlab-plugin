@@ -62,7 +62,7 @@ class BaseListerClass(LoggingConfigurable):
     def _get_cached_status(self, cache_key: str) -> tuple:
         """
         Get cached status if still valid.
-        
+
         Returns:
             Tuple of (is_valid, cached_value)
         """
@@ -81,10 +81,10 @@ class BaseListerClass(LoggingConfigurable):
     def has_submissions_for_autograde(self) -> bool:
         """
         Check if there are any submitted assignments that can be autograded.
-        
+
         Uses NbGraderAPI.get_submitted_students('*') to check for submissions
         across all assignments.
-        
+
         Returns:
             True if there are submissions to autograde, False otherwise.
         """
@@ -97,11 +97,11 @@ class BaseListerClass(LoggingConfigurable):
         try:
             config = self.load_config()
             api = NbGraderAPI(config=config)
-            
+
             # Get all assignment IDs
             assignments = api.get_assignments()
             self.log.info(f"Found {len(assignments)} assignments to check for submissions")
-            
+
             # Check each assignment for submitted students
             for assignment in assignments:
                 assignment_id = assignment.get("assignment_id")
@@ -115,11 +115,11 @@ class BaseListerClass(LoggingConfigurable):
                     except Exception as e:
                         self.log.warning(f"Could not check submissions for assignment {assignment_id}: {e}")
                         continue
-            
+
             self.log.info("No submissions found for any assignment")
             self._set_cached_status(cache_key, False)
             return False
-            
+
         except Exception as e:
             self.log.warning(f"Error checking for submissions: {e}")
             # If we can't check, assume there might be submissions (fail open)
@@ -129,9 +129,9 @@ class BaseListerClass(LoggingConfigurable):
     def has_history_data(self) -> bool:
         """
         Check if there is any history data available from the exchange.
-        
+
         Uses the Exchange plugin's list functionality to check for history entries.
-        
+
         Returns:
             True if there is history data, False otherwise.
         """
@@ -143,12 +143,12 @@ class BaseListerClass(LoggingConfigurable):
 
         try:
             from nbexchange_jlab.history_list.handlers import HistoryList
-            
+
             history_list = HistoryList()
-            history_list.root_dir = getattr(self, 'root_dir', None)
-            
+            history_list.root_dir = getattr(self, "root_dir", None)
+
             history_result = history_list.list_history()
-            
+
             if history_result.get("success") and history_result.get("value"):
                 history_data = history_result["value"]
                 if isinstance(history_data, list) and len(history_data) > 0:
@@ -163,7 +163,7 @@ class BaseListerClass(LoggingConfigurable):
                 self.log.warning(f"History query was not successful: {history_result}")
                 self._set_cached_status(cache_key, False)
                 return False
-                
+
         except Exception as e:
             self.log.warning(f"Error checking for history data: {e}")
             # If we can't check, assume there might be history (fail open)

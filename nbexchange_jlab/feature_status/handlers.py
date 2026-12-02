@@ -57,15 +57,15 @@ class FeatureStatusManager(BaseListerClass):
             # Check all features
             history_config = self.check_enabled(instructor_only=False)
             bulk_config = self.check_enabled(instructor_only=True)
-            
+
             history_enabled = False
             if history_config:
                 history_enabled = self.has_history_data()
-            
+
             bulk_enabled = False
             if bulk_config:
                 bulk_enabled = self.has_submissions_for_autograde()
-            
+
             features = {
                 "history": history_enabled,
                 "bulk_autograde": bulk_enabled,

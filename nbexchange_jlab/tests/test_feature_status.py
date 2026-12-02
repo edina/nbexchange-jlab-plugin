@@ -19,16 +19,21 @@ class TestHasSubmissionsForAutograde:
         manager = BaseListerClass()
         mock_config = {"CourseDirectory": {"course_id": "course123", "db_url": "sqlite:///grades.db"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
-        
+
         # Mock NbGraderAPI
-        mock_api = type('MockAPI', (), {
-            'get_assignments': lambda self: [{"assignment_id": "assign1"}, {"assignment_id": "assign2"}],
-            'get_submitted_students': lambda self, aid: ["student1", "student2"] if aid == "assign1" else []
-        })()
-        
+        mock_api = type(
+            "MockAPI",
+            (),
+            {
+                "get_assignments": lambda self: [{"assignment_id": "assign1"}, {"assignment_id": "assign2"}],
+                "get_submitted_students": lambda self, aid: ["student1", "student2"] if aid == "assign1" else [],
+            },
+        )()
+
         from nbgrader.apps import NbGraderAPI
-        monkeypatch.setattr(NbGraderAPI, '__new__', lambda cls, config: mock_api)
-        
+
+        monkeypatch.setattr(NbGraderAPI, "__new__", lambda cls, config: mock_api)
+
         result = manager.has_submissions_for_autograde()
         assert result is True
 
@@ -38,16 +43,21 @@ class TestHasSubmissionsForAutograde:
         manager = BaseListerClass()
         mock_config = {"CourseDirectory": {"course_id": "course123", "db_url": "sqlite:///grades.db"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
-        
+
         # Mock NbGraderAPI with no submissions
-        mock_api = type('MockAPI', (), {
-            'get_assignments': lambda self: [{"assignment_id": "assign1"}],
-            'get_submitted_students': lambda self, aid: []
-        })()
-        
+        mock_api = type(
+            "MockAPI",
+            (),
+            {
+                "get_assignments": lambda self: [{"assignment_id": "assign1"}],
+                "get_submitted_students": lambda self, aid: [],
+            },
+        )()
+
         from nbgrader.apps import NbGraderAPI
-        monkeypatch.setattr(NbGraderAPI, '__new__', lambda cls, config: mock_api)
-        
+
+        monkeypatch.setattr(NbGraderAPI, "__new__", lambda cls, config: mock_api)
+
         result = manager.has_submissions_for_autograde()
         assert result is False
 
@@ -57,15 +67,16 @@ class TestHasSubmissionsForAutograde:
         manager = BaseListerClass()
         mock_config = {"CourseDirectory": {"course_id": "course123", "db_url": "sqlite:///grades.db"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
-        
+
         # Mock NbGraderAPI that raises an exception
-        mock_api = type('MockAPI', (), {
-            'get_assignments': lambda self: (_ for _ in ()).throw(Exception("API error"))
-        })()
-        
+        mock_api = type(
+            "MockAPI", (), {"get_assignments": lambda self: (_ for _ in ()).throw(Exception("API error"))}
+        )()
+
         from nbgrader.apps import NbGraderAPI
-        monkeypatch.setattr(NbGraderAPI, '__new__', lambda cls, config: mock_api)
-        
+
+        monkeypatch.setattr(NbGraderAPI, "__new__", lambda cls, config: mock_api)
+
         result = manager.has_submissions_for_autograde()
         assert result is True  # Fail open
 
@@ -75,26 +86,28 @@ class TestHasSubmissionsForAutograde:
         manager = BaseListerClass()
         mock_config = {"CourseDirectory": {"course_id": "course123", "db_url": "sqlite:///grades.db"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
-        
+
         call_count = [0]
-        
+
         def mock_get_assignments(self):
             call_count[0] += 1
             return [{"assignment_id": "assign1"}]
-        
-        mock_api = type('MockAPI', (), {
-            'get_assignments': mock_get_assignments,
-            'get_submitted_students': lambda self, aid: ["student1"]
-        })()
-        
+
+        mock_api = type(
+            "MockAPI",
+            (),
+            {"get_assignments": mock_get_assignments, "get_submitted_students": lambda self, aid: ["student1"]},
+        )()
+
         from nbgrader.apps import NbGraderAPI
-        monkeypatch.setattr(NbGraderAPI, '__new__', lambda cls, config: mock_api)
-        
+
+        monkeypatch.setattr(NbGraderAPI, "__new__", lambda cls, config: mock_api)
+
         # First call
         result1 = manager.has_submissions_for_autograde()
         assert result1 is True
         assert call_count[0] == 1
-        
+
         # Second call (should use cache)
         result2 = manager.has_submissions_for_autograde()
         assert result2 is True
@@ -110,16 +123,18 @@ class TestHasHistoryData:
         manager = BaseListerClass()
         mock_config = {"CourseDirectory": {"course_id": "course123"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
-        
+
         # Mock HistoryList
-        mock_history_list = type('MockHistoryList', (), {
-            'root_dir': None,
-            'list_history': lambda self: {"success": True, "value": [{"course_code": "course123"}]}
-        })()
-        
+        mock_history_list = type(
+            "MockHistoryList",
+            (),
+            {"root_dir": None, "list_history": lambda self: {"success": True, "value": [{"course_code": "course123"}]}},
+        )()
+
         from nbexchange_jlab.history_list.handlers import HistoryList
-        monkeypatch.setattr(HistoryList, '__new__', lambda cls: mock_history_list)
-        
+
+        monkeypatch.setattr(HistoryList, "__new__", lambda cls: mock_history_list)
+
         result = manager.has_history_data()
         assert result is True
 
@@ -129,16 +144,16 @@ class TestHasHistoryData:
         manager = BaseListerClass()
         mock_config = {"CourseDirectory": {"course_id": "course123"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
-        
+
         # Mock HistoryList with empty data
-        mock_history_list = type('MockHistoryList', (), {
-            'root_dir': None,
-            'list_history': lambda self: {"success": True, "value": []}
-        })()
-        
+        mock_history_list = type(
+            "MockHistoryList", (), {"root_dir": None, "list_history": lambda self: {"success": True, "value": []}}
+        )()
+
         from nbexchange_jlab.history_list.handlers import HistoryList
-        monkeypatch.setattr(HistoryList, '__new__', lambda cls: mock_history_list)
-        
+
+        monkeypatch.setattr(HistoryList, "__new__", lambda cls: mock_history_list)
+
         result = manager.has_history_data()
         assert result is False
 
@@ -148,16 +163,18 @@ class TestHasHistoryData:
         manager = BaseListerClass()
         mock_config = {"CourseDirectory": {"course_id": "course123"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
-        
+
         # Mock HistoryList that raises an exception
-        mock_history_list = type('MockHistoryList', (), {
-            'root_dir': None,
-            'list_history': lambda self: (_ for _ in ()).throw(Exception("History error"))
-        })()
-        
+        mock_history_list = type(
+            "MockHistoryList",
+            (),
+            {"root_dir": None, "list_history": lambda self: (_ for _ in ()).throw(Exception("History error"))},
+        )()
+
         from nbexchange_jlab.history_list.handlers import HistoryList
-        monkeypatch.setattr(HistoryList, '__new__', lambda cls: mock_history_list)
-        
+
+        monkeypatch.setattr(HistoryList, "__new__", lambda cls: mock_history_list)
+
         result = manager.has_history_data()
         assert result is True  # Fail open
 
@@ -167,26 +184,24 @@ class TestHasHistoryData:
         manager = BaseListerClass()
         mock_config = {"CourseDirectory": {"course_id": "course123"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
-        
+
         call_count = [0]
-        
+
         def mock_list_history(self):
             call_count[0] += 1
             return {"success": True, "value": [{"course_code": "course123"}]}
-        
-        mock_history_list = type('MockHistoryList', (), {
-            'root_dir': None,
-            'list_history': mock_list_history
-        })()
-        
+
+        mock_history_list = type("MockHistoryList", (), {"root_dir": None, "list_history": mock_list_history})()
+
         from nbexchange_jlab.history_list.handlers import HistoryList
-        monkeypatch.setattr(HistoryList, '__new__', lambda cls: mock_history_list)
-        
+
+        monkeypatch.setattr(HistoryList, "__new__", lambda cls: mock_history_list)
+
         # First call
         result1 = manager.has_history_data()
         assert result1 is True
         assert call_count[0] == 1
-        
+
         # Second call (should use cache)
         result2 = manager.has_history_data()
         assert result2 is True
@@ -555,7 +570,9 @@ class TestFeatureStatusManagerEdgeCases:
     def test_get_status_with_special_characters_in_course_id(self, monkeypatch):
         """Test with special characters in course_id."""
         manager = FeatureStatusManager()
-        mock_config = {"CourseDirectory": {"course_id": "course-with-special-chars_123!@#", "db_url": "sqlite:///grades.db"}}
+        mock_config = {
+            "CourseDirectory": {"course_id": "course-with-special-chars_123!@#", "db_url": "sqlite:///grades.db"}
+        }
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
         monkeypatch.setattr(manager, "has_history_data", lambda: True)
         monkeypatch.setattr(manager, "has_submissions_for_autograde", lambda: True)
