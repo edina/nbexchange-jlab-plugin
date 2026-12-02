@@ -89,22 +89,6 @@ export class HistoryList {
 
   public clear_list(): void {
     this.panel_group_element.innerHTML = '';
-    let elem = this.widget.node.querySelector('.alert-danger') as HTMLElement;
-    if (elem) {
-      elem.innerHTML = '';
-      elem.style.display = 'None';
-    }
-    elem = this.widget.node.querySelector('.alert-info') as HTMLElement;
-    if (elem) {
-      elem.innerHTML = '';
-      elem.style.display = 'None';
-    }
-    // elem = this.widget.node.querySelector(
-    //   '#results-panel-group'
-    // ) as HTMLElement;
-    // if (elem) {
-    //   elem.innerHTML = '';
-    // }
   }
 
   private set_loading(isLoading: boolean): void {
@@ -437,32 +421,32 @@ class Action {
     student: string,
     path: string
   ) {
-    const alert_area = document.querySelector('.alert-info') as HTMLElement;
-    if (alert_area) {
-      let data: any = null;
-      try {
-        const url =
-          'hisDownload?course_code=' +
-          encodeURIComponent(course_code) +
-          '&assignment_code=' +
-          encodeURIComponent(assignent_code) +
-          '&student=' +
-          encodeURIComponent(student) +
-          '&path=' +
-          encodeURIComponent(path);
+    let data: any = null;
+    try {
+      const url =
+        'hisDownload?course_code=' +
+        encodeURIComponent(course_code) +
+        '&assignment_code=' +
+        encodeURIComponent(assignent_code) +
+        '&student=' +
+        encodeURIComponent(student) +
+        '&path=' +
+        encodeURIComponent(path);
 
-        data = await requestAPI<any>(url);
-      } catch (reason) {
-        console.error('Action do_download caught error:', reason);
-        const msg: string = 'Error on GET hisDownload.\n' + reason;
-        this.show_error(msg);
+      data = await requestAPI<any>(url);
+
+      // Handle response - success or error from backend
+      if (data && data.success) {
+        Notification.emit(data.value, 'info', { autoClose: false });
+      } else if (data) {
+        Notification.emit('Download failed: ' + data.value, 'error', {
+          autoClose: false
+        });
       }
-      if (data) {
-        alert_area.innerHTML = data.value;
-        alert_area.style.display = 'block';
-      }
-    } else {
-      console.log('alert box not found');
+    } catch (reason) {
+      console.error('Action do_download caught error:', reason);
+      const msg: string = 'Error on GET hisDownload.\n' + reason;
+      Notification.emit(msg, 'error', { autoClose: false });
     }
   }
 
@@ -472,33 +456,32 @@ class Action {
     student: string,
     path: string
   ) {
-    const alert_area = document.querySelector('.alert-info') as HTMLElement;
-    if (alert_area) {
-      let data: any = null;
-      try {
-        const url =
-          'hisCollect?course_code=' +
-          encodeURIComponent(course_code) +
-          '&assignment_code=' +
-          encodeURIComponent(assignent_code) +
-          '&student=' +
-          encodeURIComponent(student) +
-          '&path=' +
-          encodeURIComponent(path);
+    let data: any = null;
+    try {
+      const url =
+        'hisCollect?course_code=' +
+        encodeURIComponent(course_code) +
+        '&assignment_code=' +
+        encodeURIComponent(assignent_code) +
+        '&student=' +
+        encodeURIComponent(student) +
+        '&path=' +
+        encodeURIComponent(path);
 
-        data = await requestAPI<any>(url);
-      } catch (reason) {
-        console.error('Action do_collect caught error:', reason);
-        const msg: string = 'Error on GET hisCollect.\n' + reason;
-        this.show_error(msg);
-      }
+      data = await requestAPI<any>(url);
 
-      if (data) {
-        alert_area.innerHTML = data.value;
-        alert_area.style.display = 'block';
+      // Handle response - success or error from backend
+      if (data && data.success) {
+        Notification.emit(data.value, 'info', { autoClose: false });
+      } else if (data) {
+        Notification.emit('Collect failed: ' + data.value, 'error', {
+          autoClose: false
+        });
       }
-    } else {
-      console.log('alert box not found');
+    } catch (reason) {
+      console.error('Action do_collect caught error:', reason);
+      const msg: string = 'Error on GET hisCollect.\n' + reason;
+      Notification.emit(msg, 'error', { autoClose: false });
     }
   }
 
@@ -611,9 +594,5 @@ class Action {
     row.append(buttons_span);
 
     element.append(row);
-  }
-
-  private show_error(message: string): void {
-    Notification.emit(message, 'error', { autoClose: false });
   }
 }

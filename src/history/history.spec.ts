@@ -13,11 +13,8 @@ jest.mock('@jupyterlab/apputils', () => ({
 }));
 
 /* Tests still to write */
-// show_error gets widget with missing 'alert-danger' class
-// show_info gets widget with missing 'alert-info' class
 // ? Can we get rid of the whole `CourseList` class ?
 // ? Does history even have a "disabled button" concept ?
-// test Actions show_error
 
 const simpleMockedHistoryData = [
   {
@@ -106,10 +103,6 @@ describe('HistoryWidget', () => {
     const widget = new HistoryWidget(app);
     expect(widget.node.querySelector('#history_h2')).not.toBeNull();
     expect(widget.node.querySelector('#history-toolbar')).not.toBeNull();
-    expect(
-      widget.node.querySelector('#baautograde-alert-danger')
-    ).not.toBeNull();
-    expect(widget.node.querySelector('#baautograde-alert-info')).not.toBeNull();
     expect(widget.node.querySelector('#actions-panel-group')).not.toBeNull();
 
     await new Promise(resolve => setTimeout(resolve, 0));

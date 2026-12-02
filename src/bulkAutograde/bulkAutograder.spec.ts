@@ -20,7 +20,6 @@ import { BaAssignmentsList, AssignmentsList } from './bulkAutograde';
 /* tests still to write */
 // load list returns data.success false
 // load_list_success adds the blurb of text
-// show_error gets widget with missing 'alert-danger' class
 
 describe('bulkAutograde instanciation', () => {
   beforeEach(() => {
@@ -48,11 +47,6 @@ describe('bulkAutograde instanciation', () => {
     expect(
       widget.node.querySelector('#refresh_assignment_list')
     ).not.toBeNull();
-    expect(
-      widget.node.querySelector('#baautograde-alert-danger')
-    ).not.toBeNull();
-    expect(widget.node.querySelector('#baautograde-alert-info')).not.toBeNull();
-    expect(widget.node.querySelector('#results-panel-group')).not.toBeNull();
   });
 
   it('creates an AssignmentsList instance', async () => {
@@ -253,6 +247,7 @@ describe('BulkAutogradeWidget collect functionality', () => {
 
     await new Promise(resolve => setTimeout(resolve, 0));
 
+    const notificationSpy = jest.spyOn(Notification, 'emit');
     const collectBtn = widget.node.querySelector(
       'button[aria-label="Collect for Assignment assign1"]'
     ) as HTMLButtonElement;
@@ -260,15 +255,16 @@ describe('BulkAutogradeWidget collect functionality', () => {
     // click collect
     collectBtn.click();
     await new Promise(resolve => setTimeout(resolve, 0));
-    const results = widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
 
-    expect(results.innerHTML).toContain('collected');
+    expect(notificationSpy).toHaveBeenCalled();
+    expect(notificationSpy.mock.calls[0][0]).toContain('collected');
+    expect(notificationSpy.mock.calls[0][1]).toBe('info');
+    notificationSpy.mockRestore();
   });
 
   // row2 rather than row1 since row2 collect button is disabled
   it('The disabled collect button does not work function', async () => {
+    const notificationSpy = jest.spyOn(Notification, 'emit');
     (requestAPI as jest.Mock).mockImplementation((endpoint: string) => {
       if (endpoint === 'getAssignment') {
         return Promise.resolve({
@@ -298,14 +294,13 @@ describe('BulkAutogradeWidget collect functionality', () => {
       'button[aria-label="Collect for Assignment assign2"]'
     ) as HTMLButtonElement;
 
-    // click collect
+    // click collect (button is disabled, should not trigger API call)
     collectBtn.click();
     await new Promise(resolve => setTimeout(resolve, 0));
-    const results = widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
 
-    expect(results.innerHTML).not.toContain('collected');
+    // Should not have called notification since button was disabled
+    expect(notificationSpy).not.toHaveBeenCalled();
+    notificationSpy.mockRestore();
   });
 
   it('handles collect api failure gracefully', async () => {
@@ -361,6 +356,7 @@ describe('BulkAutogradeWidget autograde functionality', () => {
   });
 
   it('The autograde button works correctly', async () => {
+    const notificationSpy = jest.spyOn(Notification, 'emit');
     (requestAPI as jest.Mock).mockImplementation((endpoint: string) => {
       if (endpoint === 'getAssignment') {
         return Promise.resolve({
@@ -373,7 +369,10 @@ describe('BulkAutogradeWidget autograde functionality', () => {
       }
 
       if ((endpoint as string).startsWith('baAutograde?')) {
-        return Promise.resolve({ value: '<div>autograded</div>' });
+        return Promise.resolve({
+          success: true,
+          value: '<div>autograded</div>'
+        });
       }
       return Promise.resolve({});
     });
@@ -395,14 +394,14 @@ describe('BulkAutogradeWidget autograde functionality', () => {
     ) as HTMLButtonElement;
 
     await new Promise(resolve => setTimeout(resolve, 0));
-    const results = widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
 
     // click autograde
     autogradeBtn.click();
     await new Promise(resolve => setTimeout(resolve, 0));
-    expect(results.innerHTML).toContain('autograded');
+    expect(notificationSpy).toHaveBeenCalled();
+    expect(notificationSpy.mock.calls[0][0]).toContain('autograded');
+    expect(notificationSpy.mock.calls[0][1]).toBe('info');
+    notificationSpy.mockRestore();
   });
 
   it('handles autograde api failure gracefully', async () => {

@@ -132,68 +132,42 @@ export class AssignmentsList {
   }
 
   private async do_collect(assignent_code: string) {
-    const results_area = this.widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
-    if (results_area) {
-      this.clear_area(results_area);
-      let data: any = null;
-      try {
-        data = await requestAPI<any>(
-          'baCollect?assignment_code=' + assignent_code
-        );
-      } catch (reason) {
-        console.error('do_collect caught error:', reason);
-        const msg: string = 'Error on GET baCollect.\n' + reason;
-        this.show_error(msg);
-      }
+    let data: any = null;
+    try {
+      data = await requestAPI<any>(
+        'baCollect?assignment_code=' + assignent_code
+      );
 
-      if (data) {
-        this.handle_response_data(results_area, data);
+      // Handle response - success or error from backend
+      if (data && data.success) {
+        this.show_info(data.value);
+      } else if (data) {
+        this.show_error('Collect failed: ' + data.value);
       }
+    } catch (reason) {
+      console.error('do_collect caught error:', reason);
+      const msg: string = 'Error on GET baCollect.\n' + reason;
+      this.show_error(msg);
     }
   }
 
   private async do_autograde(assignent_code: string) {
-    const results_area = this.widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
-    if (results_area) {
-      this.loading_statement(results_area);
-      let data: any = null;
-      try {
-        data = await requestAPI<any>(
-          'baAutograde?assignment_code=' + assignent_code
-        );
-      } catch (reason) {
-        console.error('do_utograde caught error:', reason);
-        const msg: string = 'Error on GET baAutograde.\n' + reason;
-        this.show_error(msg);
+    let data: any = null;
+    try {
+      data = await requestAPI<any>(
+        'baAutograde?assignment_code=' + assignent_code
+      );
+
+      // Handle response - success or error from backend
+      if (data && data.success) {
+        this.show_info(data.value);
+      } else if (data) {
+        this.show_error('Autograde failed: ' + data.value);
       }
-
-      if (data) {
-        this.handle_response_data(results_area, data);
-      }
-    }
-  }
-
-  private handle_response_data(results_area: HTMLElement, data: any): void {
-    if (results_area) {
-      results_area.innerHTML = data.value;
-    }
-  }
-
-  private clear_area(element: HTMLElement): void {
-    if (element!.children.length > 0) {
-      element!.innerHTML = '';
-    }
-  }
-
-  private loading_statement(element: HTMLElement): void {
-    if (element) {
-      if (element.children.length > 0) {
-        element.innerHTML = '<p class="ba_loader">Loading......</p>';
-      }
+    } catch (reason) {
+      console.error('do_utograde caught error:', reason);
+      const msg: string = 'Error on GET baAutograde.\n' + reason;
+      this.show_error(msg);
     }
   }
 
@@ -312,5 +286,9 @@ export class AssignmentsList {
 
   public show_error(message: string): void {
     Notification.emit(message, 'error', { autoClose: false });
+  }
+
+  public show_info(message: string): void {
+    Notification.emit(message, 'info', { autoClose: false });
   }
 }
