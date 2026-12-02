@@ -50,25 +50,32 @@ Outputs from the actions of the buttons are displayed below the table
 
 ### Context-aware menu items
 
-Both extensions are _context aware_: their menu items are automatically enabled or disabled based on your nbgrader configuration:
+Both extensions are _context aware_: their menu items are automatically enabled or disabled (greyed out) based on your nbgrader configuration and data availability:
 
-- **Exchange History**: Enabled when `course_id` is set in your nbgrader config
-- **Bulk Autograde**: Enabled when both `course_id` and `db_url` are set (instructor-only feature)
+- **Exchange History**: Enabled when `course_id` is set AND history data exists in the exchange
+- **Bulk Autograde**: Enabled when `course_id` and `db_url` are set (instructor-only) AND submissions exist to autograde
 
-The menu items will appear in the **Nbgrader** menu, but will be greyed out (disabled) if the required configuration is not present. This ensures users only see features that are available for their current course context.
+The menu items appear in the **Nbgrader** menu when the extensions are enabled, but are **greyed out** (disabled) if the required configuration or data is not present. This ensures users can see what features are available but only use them when the proper context is configured.
+
+**Extension-level control**: Menu items only appear if the extension is enabled. Disable an extension completely with:
+
+```bash
+jupyter labextension disable @jupyter/nbexchange:history
+jupyter labextension disable @jupyter/nbexchange:bulk-autograde
+```
 
 #### Configuration Examples
 
-**Enable History only** (course_id without db_url):
+**Enable History only** (course_id without db_url, with history data):
 
 ```python
 # nbgrader_config.py
 c.CourseDirectory.course_id = "course101"
 ```
 
-In this configuration, Exchange History will be enabled, but Bulk Autograde will remain disabled (greyed out in the menu).
+In this configuration, Exchange History will be enabled (usable), but Bulk Autograde will be greyed out (requires `db_url` and submissions).
 
-**Enable both History and Bulk Autograde** (course_id with db_url):
+**Enable both History and Bulk Autograde** (course_id with db_url, with submissions):
 
 ```python
 # nbgrader_config.py
@@ -76,7 +83,7 @@ c.CourseDirectory.course_id = "course101"
 c.CourseDirectory.db_url = "sqlite:///gradebook.db"
 ```
 
-Both features will be fully enabled and accessible from the Nbgrader menu.
+Both features will be enabled and accessible from the Nbgrader menu.
 
 **Disable both** (no course_id):
 
@@ -85,7 +92,7 @@ Both features will be fully enabled and accessible from the Nbgrader menu.
 # Don't set course_id
 ```
 
-Without a course_id, both features will be disabled (greyed out in the menu).
+Without a course_id, both features will be greyed out in the menu (but still visible).
 
 #### Manual Extension Control
 

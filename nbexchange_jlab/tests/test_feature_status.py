@@ -20,19 +20,17 @@ class TestHasSubmissionsForAutograde:
         mock_config = {"CourseDirectory": {"course_id": "course123", "db_url": "sqlite:///grades.db"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
 
-        # Mock NbGraderAPI
-        mock_api = type(
-            "MockAPI",
-            (),
-            {
-                "get_assignments": lambda self: [{"assignment_id": "assign1"}, {"assignment_id": "assign2"}],
-                "get_submitted_students": lambda self, aid: ["student1", "student2"] if aid == "assign1" else [],
-            },
-        )()
+        # Mock NbGraderAPI - get_submitted_students('*') returns all submissions
+        class MockAPI:
+            def get_submitted_students(self, aid):
+                # When called with '*', return all submissions
+                if aid == "*":
+                    return ["student1", "student2"]
+                return []
 
         from nbgrader.apps import NbGraderAPI
 
-        monkeypatch.setattr(NbGraderAPI, "__new__", lambda cls, config: mock_api)
+        monkeypatch.setattr(NbGraderAPI, "__new__", lambda cls, config: MockAPI())
 
         result = manager.has_submissions_for_autograde()
         assert result is True
@@ -89,19 +87,14 @@ class TestHasSubmissionsForAutograde:
 
         call_count = [0]
 
-        def mock_get_assignments(self):
-            call_count[0] += 1
-            return [{"assignment_id": "assign1"}]
-
-        mock_api = type(
-            "MockAPI",
-            (),
-            {"get_assignments": mock_get_assignments, "get_submitted_students": lambda self, aid: ["student1"]},
-        )()
+        class MockAPI:
+            def get_submitted_students(self, aid):
+                call_count[0] += 1
+                return ["student1"]
 
         from nbgrader.apps import NbGraderAPI
 
-        monkeypatch.setattr(NbGraderAPI, "__new__", lambda cls, config: mock_api)
+        monkeypatch.setattr(NbGraderAPI, "__new__", lambda cls, config: MockAPI())
 
         # First call
         result1 = manager.has_submissions_for_autograde()
@@ -448,99 +441,81 @@ class TestFeatureStatusManagerGetStatus:
         assert result["value"]["bulk_autograde"] is True
 
     @pytest.mark.gen_test
-    def test_get_status_specific_feature_history_enabled(self, monkeypatch):
-        """Get status for specific feature (history) when enabled."""
+    def test_get_status_history_enabled(self, monkeypatch):
+        """Get status for history feature when enabled."""
         manager = FeatureStatusManager()
         mock_config = {"CourseDirectory": {"course_id": "course_123"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
         monkeypatch.setattr(manager, "has_history_data", lambda: True)
-        result = manager.get_status("history")
+        result = manager.get_status()
 
         assert result["success"] is True
-        assert result["value"]["feature"] == "history"
-        assert result["value"]["enabled"] is True
+        assert result["value"]["history"] is True
 
     @pytest.mark.gen_test
-    def test_get_status_specific_feature_history_disabled_no_config(self, monkeypatch):
-        """Get status for specific feature (history) when disabled (no course_id)."""
+    def test_get_status_history_disabled_no_config(self, monkeypatch):
+        """Get status for history feature when disabled (no course_id)."""
         manager = FeatureStatusManager()
         mock_config = {"CourseDirectory": {}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
-        result = manager.get_status("history")
+        result = manager.get_status()
 
         assert result["success"] is True
-        assert result["value"]["feature"] == "history"
-        assert result["value"]["enabled"] is False
+        assert result["value"]["history"] is False
 
     @pytest.mark.gen_test
-    def test_get_status_specific_feature_history_disabled_no_data(self, monkeypatch):
-        """Get status for specific feature (history) when disabled (no history data)."""
+    def test_get_status_history_disabled_no_data(self, monkeypatch):
+        """Get status for history feature when disabled (no history data)."""
         manager = FeatureStatusManager()
         mock_config = {"CourseDirectory": {"course_id": "course_123"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
         monkeypatch.setattr(manager, "has_history_data", lambda: False)
-        result = manager.get_status("history")
+        result = manager.get_status()
 
         assert result["success"] is True
-        assert result["value"]["feature"] == "history"
-        assert result["value"]["enabled"] is False
+        assert result["value"]["history"] is False
 
     @pytest.mark.gen_test
-    def test_get_status_specific_feature_bulk_autograde_enabled(self, monkeypatch):
-        """Get status for specific feature (bulk_autograde) when enabled."""
+    def test_get_status_bulk_autograde_enabled(self, monkeypatch):
+        """Get status for bulk_autograde feature when enabled."""
         manager = FeatureStatusManager()
         mock_config = {"CourseDirectory": {"course_id": "course_123", "db_url": "sqlite:///grades.db"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
         monkeypatch.setattr(manager, "has_submissions_for_autograde", lambda: True)
-        result = manager.get_status("bulk_autograde")
+        result = manager.get_status()
 
         assert result["success"] is True
-        assert result["value"]["feature"] == "bulk_autograde"
-        assert result["value"]["enabled"] is True
+        assert result["value"]["bulk_autograde"] is True
 
     @pytest.mark.gen_test
-    def test_get_status_specific_feature_bulk_autograde_disabled_no_db_url(self, monkeypatch):
-        """Get status for specific feature (bulk_autograde) when disabled (no db_url)."""
+    def test_get_status_bulk_autograde_disabled_no_db_url(self, monkeypatch):
+        """Get status for bulk_autograde feature when disabled (no db_url)."""
         manager = FeatureStatusManager()
         mock_config = {"CourseDirectory": {"course_id": "course_123"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
-        result = manager.get_status("bulk_autograde")
+        result = manager.get_status()
 
         assert result["success"] is True
-        assert result["value"]["feature"] == "bulk_autograde"
-        assert result["value"]["enabled"] is False
+        assert result["value"]["bulk_autograde"] is False
 
     @pytest.mark.gen_test
-    def test_get_status_specific_feature_bulk_autograde_disabled_no_submissions(self, monkeypatch):
-        """Get status for specific feature (bulk_autograde) when disabled (no submissions)."""
+    def test_get_status_bulk_autograde_disabled_no_submissions(self, monkeypatch):
+        """Get status for bulk_autograde feature when disabled (no submissions)."""
         manager = FeatureStatusManager()
         mock_config = {"CourseDirectory": {"course_id": "course_123", "db_url": "sqlite:///grades.db"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
         monkeypatch.setattr(manager, "has_submissions_for_autograde", lambda: False)
-        result = manager.get_status("bulk_autograde")
+        result = manager.get_status()
 
         assert result["success"] is True
-        assert result["value"]["feature"] == "bulk_autograde"
-        assert result["value"]["enabled"] is False
-
-    @pytest.mark.gen_test
-    def test_get_status_specific_feature_unknown(self, monkeypatch):
-        """Get status for unknown feature should return False."""
-        manager = FeatureStatusManager()
-        mock_config = {"CourseDirectory": {"course_id": "course_123"}}
-        monkeypatch.setattr(manager, "load_config", lambda: mock_config)
-        result = manager.get_status("unknown_feature")
-
-        assert result["success"] is True
-        assert result["value"]["feature"] == "unknown_feature"
-        assert result["value"]["enabled"] is False
+        assert result["value"]["bulk_autograde"] is False
 
 
 class TestFeatureStatusHandler:
     """Tests for FeatureStatusHandler."""
 
     @pytest.mark.gen_test
-    def test_handler_get_all_features(self):
+    def test_handler_get_no_features(self):
         """Test handler GET endpoint for all features."""
 
         class MockHandler(FeatureStatusHandler):
@@ -551,16 +526,17 @@ class TestFeatureStatusHandler:
         assert manager is not None
 
     @pytest.mark.gen_test
-    def test_handler_get_specific_feature(self, monkeypatch):
-        """Test handler GET endpoint for specific feature."""
+    def test_handler_get_all_features(self, monkeypatch):
+        """Test handler GET endpoint returns all features."""
         manager = FeatureStatusManager()
         mock_config = {"CourseDirectory": {"course_id": "course_123"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
         monkeypatch.setattr(manager, "has_history_data", lambda: True)
-        result = manager.get_status("history")
+        result = manager.get_status()
         assert result["success"] is True
-        assert "feature" in result["value"]
-        assert result["value"]["enabled"] is True
+        assert "history" in result["value"]
+        assert "bulk_autograde" in result["value"]
+        assert result["value"]["history"] is True
 
 
 class TestFeatureStatusManagerEdgeCases:

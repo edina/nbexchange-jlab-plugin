@@ -14,8 +14,8 @@ class FeatureStatusManager(BaseListerClass):
 
     SUPPORTED_METHODS = ("GET", "HEAD")
 
-    def get_status(self, feature_name: str = None) -> dict:
-        """Get the status of a feature or all features.
+    def get_status(self) -> dict:
+        """Get the status of all features.
 
         Checks configuration validity (course_id, db_url) and data availability
         to determine if features are available.
@@ -23,54 +23,31 @@ class FeatureStatusManager(BaseListerClass):
         For History: requires course_id AND history data from exchange
         For Bulk Autograde: requires course_id, db_url, AND submissions to autograde
 
-        Args:
-            feature_name: Optional specific feature to check. If None, returns all features.
-
         Returns:
             Dict with feature status information.
         """
-        if feature_name:
-            if feature_name == "history":
-                config_enabled = self.check_enabled(instructor_only=False)
-                if not config_enabled:
-                    self.log.info("History disabled: configuration check failed")
-                    enabled = False
-                else:
-                    has_data = self.has_history_data()
-                    enabled = has_data
-                    if not has_data:
-                        self.log.info("History disabled: no history data available")
-            elif feature_name == "bulk_autograde":
-                config_enabled = self.check_enabled(instructor_only=True)
-                if not config_enabled:
-                    self.log.info("Bulk autograde disabled: configuration check failed")
-                    enabled = False
-                else:
-                    has_submissions = self.has_submissions_for_autograde()
-                    enabled = has_submissions
-                    if not has_submissions:
-                        self.log.info("Bulk autograde disabled: no submissions to autograde")
-            else:
-                enabled = False
-            return {"success": True, "value": {"feature": feature_name, "enabled": enabled}}
-        else:
-            # Check all features
-            history_config = self.check_enabled(instructor_only=False)
-            bulk_config = self.check_enabled(instructor_only=True)
+        # Check configuration for both features
+        history_config = self.check_enabled(instructor_only=False)
+        bulk_config = self.check_enabled(instructor_only=True)
 
-            history_enabled = False
-            if history_config:
-                history_enabled = self.has_history_data()
+        # Check data availability for features with valid configuration
+        history_enabled = False
+        if history_config:
+            history_enabled = self.has_history_data()
+            if not history_enabled:
+                self.log.info("History disabled: no history data available")
 
-            bulk_enabled = False
-            if bulk_config:
-                bulk_enabled = self.has_submissions_for_autograde()
+        bulk_enabled = False
+        if bulk_config:
+            bulk_enabled = self.has_submissions_for_autograde()
+            if not bulk_enabled:
+                self.log.info("Bulk autograde disabled: no submissions to autograde")
 
-            features = {
-                "history": history_enabled,
-                "bulk_autograde": bulk_enabled,
-            }
-            return {"success": True, "value": features}
+        features = {
+            "history": history_enabled,
+            "bulk_autograde": bulk_enabled,
+        }
+        return {"success": True, "value": features}
 
 
 class BaseFeatureStatusHandler(JupyterHandler):
@@ -86,8 +63,7 @@ class FeatureStatusHandler(BaseFeatureStatusHandler):
 
     @web.authenticated
     def get(self):
-        feature_name = self.get_argument("feature", None)
-        self.finish(json.dumps(self.manager.get_status(feature_name)))
+        self.finish(json.dumps(self.manager.get_status()))
 
 
 def setup_handlers(web_app):

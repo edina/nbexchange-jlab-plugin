@@ -98,23 +98,11 @@ class BaseListerClass(LoggingConfigurable):
             config = self.load_config()
             api = NbGraderAPI(config=config)
 
-            # Get all assignment IDs
-            assignments = api.get_assignments()
-            self.log.info(f"Found {len(assignments)} assignments to check for submissions")
-
-            # Check each assignment for submitted students
-            for assignment in assignments:
-                assignment_id = assignment.get("assignment_id")
-                if assignment_id:
-                    try:
-                        submitted_students = api.get_submitted_students(assignment_id)
-                        if submitted_students and len(submitted_students) > 0:
-                            self.log.info(f"Found {len(submitted_students)} submissions for assignment {assignment_id}")
-                            self._set_cached_status(cache_key, True)
-                            return True
-                    except Exception as e:
-                        self.log.warning(f"Could not check submissions for assignment {assignment_id}: {e}")
-                        continue
+            submitted_students = api.get_submitted_students("*")
+            if submitted_students and len(submitted_students) > 0:
+                self.log.info(f"Found {len(submitted_students)} submissions for autograde")
+                self._set_cached_status(cache_key, True)
+                return True
 
             self.log.info("No submissions found for any assignment")
             self._set_cached_status(cache_key, False)

@@ -54,8 +54,8 @@ const menuPlugin: JupyterFrontEndPlugin<void> = {
     nbgraderMenu.addItem({ command: commandIDs.openFormgrader });
     nbgraderMenu.addItem({ command: commandIDs.openFormgraderLocal });
 
+    // Add Bulk Autograde to menu and palette if command exists (extension enabled)
     if (app.commands.hasCommand(commandIDs.openBulkAutograde)) {
-      console.log('Adding openBulkAutograde command to palette');
       if (palette) {
         palette.addItem({
           command: commandIDs.openBulkAutograde,
@@ -65,9 +65,9 @@ const menuPlugin: JupyterFrontEndPlugin<void> = {
       nbgraderMenu.addItem({ command: commandIDs.openBulkAutograde });
     }
 
+    // Add History to menu and palette if command exists (extension enabled)
     if (app.commands.hasCommand(commandIDs.openHistory)) {
       if (palette) {
-        console.log('Adding openHistory command to palette');
         palette.addItem({
           command: commandIDs.openHistory,
           category: 'NbExchange'
@@ -78,13 +78,12 @@ const menuPlugin: JupyterFrontEndPlugin<void> = {
 
     mainMenu.addMenu(nbgraderMenu);
 
+    // Notify commands when feature status changes (updates enabled/disabled state)
     featureStatus.historyEnabledChanged.connect(() => {
-      console.log('openHistory connected');
       app.commands.notifyCommandChanged(commandIDs.openHistory);
     });
 
     featureStatus.bulkAutogradeEnabledChanged.connect(() => {
-      console.log('openBulkAutograde connected');
       app.commands.notifyCommandChanged(commandIDs.openBulkAutograde);
     });
   }
