@@ -187,12 +187,13 @@ class HistoryList(BaseListerClass):
                     config=config, course_code=course_code, assignment_code=assignment_code, student=student
                 )
 
+                # Download into Downloads/<course-code>/<assignment>/<student>
                 local_dest_path = os.path.join(
                     os.environ.get("HOME", "."),
                     "Downloads",
-                    nbc.coursedir.course_id,
+                    course_code,
+                    assignment_code,
                     student,
-                    nbc.coursedir.assignment_id,
                 )
                 self._do_download(nbc, local_dest_path, path)
 
