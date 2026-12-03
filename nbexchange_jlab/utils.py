@@ -89,10 +89,10 @@ class BaseListerClass(LoggingConfigurable):
             True if there are submissions to autograde, False otherwise.
         """
         cache_key = "has_submissions"
-        is_valid, cached_value = self._get_cached_status(cache_key)
-        if is_valid:
-            self.log.debug(f"Using cached submission check result: {cached_value}")
-            return cached_value
+        # is_valid, cached_value = self._get_cached_status(cache_key)
+        # if is_valid:
+        #     self.log.debug(f"Using cached submission check result: {cached_value}")
+        #     return cached_value
 
         try:
             config = self.load_config()
@@ -124,10 +124,10 @@ class BaseListerClass(LoggingConfigurable):
             True if there is history data, False otherwise.
         """
         cache_key = "has_history"
-        is_valid, cached_value = self._get_cached_status(cache_key)
-        if is_valid:
-            self.log.debug(f"Using cached history check result: {cached_value}")
-            return cached_value
+        # is_valid, cached_value = self._get_cached_status(cache_key)
+        # if is_valid:
+        #     self.log.debug(f"Using cached history check result: {cached_value}")
+        #     return cached_value
 
         try:
             from nbexchange_jlab.history_list.handlers import HistoryList
