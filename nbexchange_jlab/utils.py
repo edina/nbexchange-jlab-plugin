@@ -1,6 +1,5 @@
 import contextlib
 import os
-import time
 
 from jupyter_core.paths import jupyter_config_path
 from nbgrader.apps import NbGrader, NbGraderAPI
@@ -16,8 +15,6 @@ class BaseListerClass(LoggingConfigurable):
 
     def __init__(self, *args, **kwargs):
         super().__init__(*args, **kwargs)
-        self._status_cache = {}
-        self._cache_ttl = 30  # seconds
 
     def load_config(self):
         paths = jupyter_config_path()
@@ -59,25 +56,6 @@ class BaseListerClass(LoggingConfigurable):
                 return False
         return True
 
-    def _get_cached_status(self, cache_key: str) -> tuple:
-        """
-        Get cached status if still valid.
-
-        Returns:
-            Tuple of (is_valid, cached_value)
-        """
-        if cache_key in self._status_cache:
-            cached_time, cached_value = self._status_cache[cache_key]
-            if time.time() - cached_time < self._cache_ttl:
-                return (True, cached_value)
-            else:
-                del self._status_cache[cache_key]
-        return (False, None)
-
-    def _set_cached_status(self, cache_key: str, value: bool):
-        """Set cached status with current timestamp."""
-        self._status_cache[cache_key] = (time.time(), value)
-
     def has_submissions_for_autograde(self) -> bool:
         """
         Check if there are any submitted assignments that can be autograded.
@@ -88,12 +66,6 @@ class BaseListerClass(LoggingConfigurable):
         Returns:
             True if there are submissions to autograde, False otherwise.
         """
-        cache_key = "has_submissions"
-        # is_valid, cached_value = self._get_cached_status(cache_key)
-        # if is_valid:
-        #     self.log.debug(f"Using cached submission check result: {cached_value}")
-        #     return cached_value
-
         try:
             config = self.load_config()
             api = NbGraderAPI(config=config)
@@ -101,17 +73,14 @@ class BaseListerClass(LoggingConfigurable):
             submitted_students = api.get_submitted_students("*")
             if submitted_students and len(submitted_students) > 0:
                 self.log.info(f"Found {len(submitted_students)} submissions for autograde")
-                self._set_cached_status(cache_key, True)
                 return True
 
             self.log.info("No submissions found for any assignment")
-            self._set_cached_status(cache_key, False)
             return False
 
         except Exception as e:
             self.log.warning(f"Error checking for submissions: {e}")
             # If we can't check, assume there might be submissions (fail open)
-            self._set_cached_status(cache_key, True)
             return True
 
     def has_history_data(self) -> bool:
@@ -123,12 +92,6 @@ class BaseListerClass(LoggingConfigurable):
         Returns:
             True if there is history data, False otherwise.
         """
-        cache_key = "has_history"
-        # is_valid, cached_value = self._get_cached_status(cache_key)
-        # if is_valid:
-        #     self.log.debug(f"Using cached history check result: {cached_value}")
-        #     return cached_value
-
         try:
             from nbexchange_jlab.history_list.handlers import HistoryList
 
@@ -141,19 +104,15 @@ class BaseListerClass(LoggingConfigurable):
                 history_data = history_result["value"]
                 if isinstance(history_data, list) and len(history_data) > 0:
                     self.log.info(f"Found {len(history_data)} history entries")
-                    self._set_cached_status(cache_key, True)
                     return True
                 else:
                     self.log.info("History returned empty list")
-                    self._set_cached_status(cache_key, False)
                     return False
             else:
                 self.log.warning(f"History query was not successful: {history_result}")
-                self._set_cached_status(cache_key, False)
                 return False
 
         except Exception as e:
             self.log.warning(f"Error checking for history data: {e}")
             # If we can't check, assume there might be history (fail open)
-            self._set_cached_status(cache_key, True)
             return True

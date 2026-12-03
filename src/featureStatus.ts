@@ -22,6 +22,8 @@ export class FeatureStatusService implements IFeatureStatus, IDisposable {
   private _bulkAutogradeEnabled = false;
   private _isReady = false;
   private _disposed = false;
+  private _pollTimer: number | null = null;
+  private readonly _pollInterval = 5000; // 5 seconds
 
   private _historyEnabledChanged = new Signal<IFeatureStatus, boolean>(this);
   private _bulkAutogradeEnabledChanged = new Signal<IFeatureStatus, boolean>(
@@ -48,6 +50,10 @@ export class FeatureStatusService implements IFeatureStatus, IDisposable {
     return this._bulkAutogradeEnabledChanged;
   }
 
+  constructor() {
+    this._startPolling();
+  }
+
   async refresh(): Promise<void> {
     try {
       const status = await getFeatureStatus();
@@ -70,11 +76,30 @@ export class FeatureStatusService implements IFeatureStatus, IDisposable {
     }
   }
 
+  private _startPolling(): void {
+    if (this._pollTimer !== null) {
+      return;
+    }
+    this._pollTimer = window.setInterval(() => {
+      if (!this._disposed) {
+        void this.refresh();
+      }
+    }, this._pollInterval);
+  }
+
+  private _stopPolling(): void {
+    if (this._pollTimer !== null) {
+      window.clearInterval(this._pollTimer);
+      this._pollTimer = null;
+    }
+  }
+
   dispose(): void {
     if (this._disposed) {
       return;
     }
     this._disposed = true;
+    this._stopPolling();
     Signal.clearData(this);
   }
 
