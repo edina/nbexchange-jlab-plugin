@@ -7,11 +7,37 @@ import * as handler from '../handler';
 
 jest.mock('../handler');
 
+// Mock window.setInterval and window.clearInterval
+let intervalIdCounter = 0;
+const mockIntervals = new Map<number, () => void>();
+let setIntervalMock: jest.SpyInstance;
+let clearIntervalMock: jest.SpyInstance;
+
 describe('FeatureStatusService', () => {
   let service: FeatureStatusService;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    mockIntervals.clear();
+    intervalIdCounter = 0;
+    // Set up window mocks fresh for each test
+    setIntervalMock = jest.spyOn(window, 'setInterval').mockImplementation(((
+      callback: () => void,
+      _delay: number
+    ) => {
+      const id = ++intervalIdCounter;
+      mockIntervals.set(id, callback);
+      return id;
+    }) as any);
+    clearIntervalMock = jest
+      .spyOn(window, 'clearInterval')
+      .mockImplementation(((id: number) => {
+        mockIntervals.delete(id);
+      }) as any);
+    // Mock getFeatureStatus to prevent network errors
+    jest.spyOn(handler, 'getFeatureStatus').mockResolvedValue({
+      history: false,
+      bulk_autograde: false
+    });
     service = new FeatureStatusService();
   });
 
@@ -19,6 +45,8 @@ describe('FeatureStatusService', () => {
     if (!service.isDisposed) {
       service.dispose();
     }
+    mockIntervals.clear();
+    jest.restoreAllMocks();
   });
 
   describe('initialization', () => {
@@ -30,6 +58,26 @@ describe('FeatureStatusService', () => {
 
     it('should not be disposed initially', () => {
       expect(service.isDisposed).toBe(false);
+    });
+
+    it('should start polling on construction', () => {
+      expect(setIntervalMock).toHaveBeenCalled();
+    });
+  });
+
+  describe('polling', () => {
+    it('should call setInterval with the correct interval', () => {
+      expect(setIntervalMock).toHaveBeenCalledWith(expect.any(Function), 5000);
+    });
+
+    it('should stop polling on dispose', () => {
+      service.dispose();
+      expect(clearIntervalMock).toHaveBeenCalled();
+    });
+
+    it('should not start multiple polling intervals per service', () => {
+      // Each service should start exactly one interval
+      expect(setIntervalMock).toHaveBeenCalledTimes(1);
     });
   });
 
@@ -191,6 +239,11 @@ describe('FeatureStatusService', () => {
 
       service.dispose();
       expect(service.isDisposed).toBe(true);
+    });
+
+    it('should stop polling interval', () => {
+      service.dispose();
+      expect(window.clearInterval).toHaveBeenCalled();
     });
   });
 

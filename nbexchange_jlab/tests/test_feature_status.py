@@ -79,8 +79,8 @@ class TestHasSubmissionsForAutograde:
         assert result is True  # Fail open
 
     @pytest.mark.gen_test
-    def test_has_submissions_caching(self, monkeypatch):
-        """Should cache results and use cache on subsequent calls."""
+    def test_has_submissions_no_caching(self, monkeypatch):
+        """Should NOT cache results - each call should check real state."""
         manager = BaseListerClass()
         mock_config = {"CourseDirectory": {"course_id": "course123", "db_url": "sqlite:///grades.db"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
@@ -101,10 +101,10 @@ class TestHasSubmissionsForAutograde:
         assert result1 is True
         assert call_count[0] == 1
 
-        # Second call (should use cache)
+        # Second call (should NOT use cache - should check again)
         result2 = manager.has_submissions_for_autograde()
         assert result2 is True
-        assert call_count[0] == 1  # Should not have called again
+        assert call_count[0] == 2  # Should have called again (no caching)
 
 
 class TestHasHistoryData:
@@ -172,8 +172,8 @@ class TestHasHistoryData:
         assert result is True  # Fail open
 
     @pytest.mark.gen_test
-    def test_has_history_caching(self, monkeypatch):
-        """Should cache results and use cache on subsequent calls."""
+    def test_has_history_no_caching(self, monkeypatch):
+        """Should NOT cache results - each call should check real state."""
         manager = BaseListerClass()
         mock_config = {"CourseDirectory": {"course_id": "course123"}}
         monkeypatch.setattr(manager, "load_config", lambda: mock_config)
@@ -195,10 +195,10 @@ class TestHasHistoryData:
         assert result1 is True
         assert call_count[0] == 1
 
-        # Second call (should use cache)
+        # Second call (should NOT use cache - should check again)
         result2 = manager.has_history_data()
         assert result2 is True
-        assert call_count[0] == 1  # Should not have called again
+        assert call_count[0] == 2  # Should have called again (no caching)
 
 
 class TestCheckEnabled:

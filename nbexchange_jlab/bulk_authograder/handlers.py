@@ -62,8 +62,11 @@ class BaAssignmentsList(BaseListerClass):
             if history:
                 for assignment in history.keys():
                     api.coursedir.assignment_id = assignment
-                    local_submissions = api.get_submissions(assignment)
-                    data[assignment] = {"exchange": len(history[assignment]), "locally": len(local_submissions)}
+                    local_submissions = api.get_submitted_students(assignment)
+                    data[assignment] = {
+                        "exchange": len(history[assignment]),
+                        "locally": len(local_submissions) if local_submissions else 0,
+                    }
         retvalue = {"success": True, "value": data}
         return retvalue
 

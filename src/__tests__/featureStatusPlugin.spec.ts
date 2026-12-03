@@ -5,12 +5,25 @@
 import { JupyterFrontEnd } from '@jupyterlab/application';
 import { FeatureStatusService, IFeatureStatus } from '../featureStatus';
 import { featureStatusPlugin } from '../featureStatusPlugin';
+import * as handler from '../handler';
+
+// Mock window.setInterval and getFeatureStatus
+let setIntervalMock: jest.SpyInstance;
 
 describe('featureStatusPlugin', () => {
   let app: JupyterFrontEnd;
 
   beforeEach(() => {
-    jest.clearAllMocks();
+    // Set up window mocks fresh for each test
+    setIntervalMock = jest
+      .spyOn(window, 'setInterval')
+      .mockImplementation((() => 1) as any);
+    jest.spyOn(window, 'clearInterval').mockImplementation();
+    // Mock getFeatureStatus to prevent network errors during polling
+    jest.spyOn(handler, 'getFeatureStatus').mockResolvedValue({
+      history: false,
+      bulk_autograde: false
+    });
     app = {
       shell: {} as any
     } as JupyterFrontEnd;
@@ -75,6 +88,16 @@ describe('featureStatusPlugin', () => {
 
       // Restore original method
       FeatureStatusService.prototype.refresh = originalRefresh;
+    });
+
+    it('should start polling on the service instance', () => {
+      const service = featureStatusPlugin.activate(app) as FeatureStatusService;
+
+      // Polling should be started (setInterval called)
+      expect(setIntervalMock).toHaveBeenCalled();
+
+      // Clean up
+      service.dispose();
     });
   });
 
