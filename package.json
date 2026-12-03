@@ -34,7 +34,6 @@
     ],
     "main": "lib/index.js",
     "types": "lib/index.d.ts",
-    "style": "style/nbex_jlab.css",
     "repository": {
         "type": "git",
         "url": "https://github.com/WilliamPetit/nbexchange-jlab.git"
