@@ -268,7 +268,6 @@ class TestBaCollectAssignmentHandler:
         # Note: The handler doesn't set success=True, only updates the value
         assert "Success" in result["value"]
         assert "Collected 5 submissions" in result["value"]
-        assert "ba_response_success" in result["value"]
 
     def test_collect_failure(self, manager, monkeypatch):
         """When collect fails, should return error response."""
@@ -301,6 +300,7 @@ class TestBaCollectAssignmentHandler:
         assert result["success"] is False
         assert "Failure" in result["value"]
         assert "Assignment directory not found" in result["value"]
+        assert "ba_response" not in result["value"]
 
 
 class TestBaBulkAutogradeHandler:
@@ -351,7 +351,7 @@ class TestBaBulkAutogradeHandler:
         # Note: The handler doesn't set success=True, only updates the value
         assert "Success: student1" in result["value"]
         assert "Success: student2" in result["value"]
-        assert "ba_response_success" in result["value"]
+        assert "ba_response" not in result["value"]
 
     def test_autograde_partial_failure(self, manager, monkeypatch):
         """When autograde fails for some students, should report failures."""
@@ -393,6 +393,7 @@ class TestBaBulkAutogradeHandler:
         assert "Success: student1" in result["value"]
         assert "Failure to autograde: student2" in result["value"]
         assert "Notebook execution failed" in result["value"]
+        assert "ba_response" not in result["value"]
 
 
 class TestBaAssignmentsListParseCourseData:

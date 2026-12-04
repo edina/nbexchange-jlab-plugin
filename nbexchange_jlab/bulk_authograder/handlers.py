@@ -1,7 +1,6 @@
 """Tornado handlers for nbgrader course list web service."""
 
 # import contextlib
-import html
 import json
 import os
 from typing import Dict, Set
@@ -75,23 +74,23 @@ class BaAssignmentsList(BaseListerClass):
             return {"success": False, "value": "You need to be an Instructor on this course to use this feature."}
 
         if not assignment_code:
-            return {"success": False, "value": "<p>You need to supply an assignment code.<\\p>"}
+            return {"success": False, "value": "You need to supply an assignment code."}
 
-        retvalue = {"success": False, "value": "<p>Unable to correctly configure to do the collect.<\\p>"}
+        retvalue = {"success": False, "value": "Unable to correctly configure to do the collect."}
         data: Dict = {}
-        response = '<section class="ba_response_section">\n'
+        response = ""
 
         with self.yield_config() as config:
             api = NbGraderAPI(config=config)
             data = api.collect(assignment_code)
 
             if not data["success"]:
-                response = response + '<p class="ba_response_failure">Failure.</p>\n'
-                response = response + html.escape(data["error"])
+                response = response + "Failure.\n"
+                response = response + data["error"]
             else:
-                response = response + '<p class="ba_response_success">Success.</p>\n'
-                response = response + html.escape(data["log"])
-            retvalue["value"] = response + "</section>\n"
+                response = response + "Success.\n"
+                response = response + data["log"]
+            retvalue["value"] = response
         return retvalue
 
     def do_autograde(self, assignment_code: str = None) -> Dict:
@@ -101,28 +100,21 @@ class BaAssignmentsList(BaseListerClass):
         if not assignment_code:
             return {"success": False, "value": "You need to supply an assignment code."}
 
-        retvalue = {"success": False, "value": "Unable to correctly configure to do the collect"}
+        retvalue = {"success": False, "value": "Unable to correctly configure to do the autograde"}
         response = ""
         with self.yield_config() as config:
             api = NbGraderAPI(config=config)
             students = api.get_submitted_students(assignment_code)
             for student in students:
                 data = api.autograde(assignment_code, student)
-                html_fragment = '<section class="ba_response_section">\n'
                 if not data["success"]:
-                    html_fragment = (
-                        html_fragment + f'<p class="ba_response_failure">Failure to autograde: {student}</p>\n'
-                    )
-                    html_fragment = html_fragment + f'<pre>\n{html.escape(data["log"])}\n</pre>\n'
-                    html_fragment = (
-                        html_fragment + f'<pre class="ba_response_failure">\n{html.escape(data["error"])}\n</pre>\n'
-                    )
+                    response = response + f"Failure to autograde: {student}\n"
+                    response = response + f"{data['log']}\n"
+                    response = response + f"{data['error']}\n"
                 else:
-                    html_fragment = html_fragment + f'<p class="ba_response_success">Success: {student}</p>\n'
-                    html_fragment = html_fragment + "<p>The following traces were recorded:</p>\n"
-                    html_fragment = html_fragment + f'<pre>\n{html.escape(data["log"])}\n</pre>\n'
-                html_fragment = html_fragment + "</section>\n"
-                response = response + html_fragment
+                    response = response + f"Success: {student}\n"
+                    response = response + "The following traces were recorded:\n"
+                    response = response + f"{data['log']}\n"
                 retvalue["value"] = response
         return retvalue
 
