@@ -1,6 +1,6 @@
 import { Widget } from '@lumino/widgets';
 import { PageConfig } from '@jupyterlab/coreutils';
-// import { Notification } from '@jupyterlab/apputils';
+import { showDialog, Dialog } from '@jupyterlab/apputils';
 
 import { requestAPI } from '../handler';
 
@@ -110,98 +110,69 @@ export class AssignmentsList {
     try {
       data = await requestAPI<any>('getAssignment');
     } catch (reason: Error | any) {
-      console.error('load_list caught error:', reason);
+      console.error('load_list api call caught error:', reason);
       const msg: string = 'Error on GET /BaAssignment.\n' + reason;
-      this.show_error('<p>' + msg + '</p>');
+      this.show_error(msg);
       return;
     }
 
     if (data.success) {
       this.handle_load_list(data);
     } else {
-      this.show_error(
-        '<p>AssignmentsList.load_list() failed:</p>\n<pre>' +
-          data.value +
-          '</pre>'
-      );
+      console.error('load_list data.success not true:', data.value);
+      this.show_error('AssignmentsList.load_list() failed:\n' + data.value);
     }
   }
 
   private handle_load_list(data: IBaAssignmentResponse): void {
     if (typeof data.value === 'string') {
-      this.show_error(
-        '<p>Error fetching gradable assignments:</p>\n<pre>' +
-          data.value +
-          '</pre>'
-      );
+      this.show_error('Error fetching gradable assignments:\n' + data.value);
     } else {
       this.load_list_success(data.value);
     }
   }
 
   private async do_collect(assignent_code: string) {
-    const results_area = this.widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
-    if (results_area) {
-      this.clear_area(results_area);
-      let data: any = null;
-      try {
-        data = await requestAPI<any>(
-          'baCollect?assignment_code=' + assignent_code
-        );
-      } catch (reason) {
-        console.error('do_collect caught error:', reason);
-        const msg: string = 'Error on GET baCollect.\n' + reason;
-        this.show_error('<p>' + msg + '</p>');
-      }
+    let data: any = null;
+    try {
+      data = await requestAPI<any>(
+        'baCollect?assignment_code=' + assignent_code
+      );
 
-      if (data) {
-        this.handle_response_data(results_area, data);
+      // Handle response - success or error from backend
+      if (data && data.success) {
+        this.show_info(data.value);
+      } else if (data) {
+        this.show_error('Collect failed: ' + data.value);
       }
+    } catch (reason) {
+      console.error('do_collect api call caught error:', reason);
+      const msg: string = 'Error on GET baCollect.\n' + reason;
+      this.show_error(msg);
     }
   }
 
   private async do_autograde(assignent_code: string) {
-    const results_area = this.widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
-    if (results_area) {
-      this.loading_statement(results_area);
-      let data: any = null;
-      try {
-        data = await requestAPI<any>(
-          'baAutograde?assignment_code=' + assignent_code
+    let data: any = null;
+    try {
+      data = await requestAPI<any>(
+        'baAutograde?assignment_code=' + assignent_code
+      );
+
+      // Handle response - success or error from backend
+      if (data && data.success) {
+        this.show_info(data.value);
+      } else if (data) {
+        console.error(
+          'do_autograde has data, but success is false:',
+          data.value
         );
-      } catch (reason) {
-        console.error('do_utograde caught error:', reason);
-        const msg: string = 'Error on GET baAutograde.\n' + reason;
-        this.show_error('<p>' + msg + '</p>');
+        this.show_error('Autograde failed: ' + data.value);
       }
-
-      if (data) {
-        this.handle_response_data(results_area, data);
-      }
-    }
-  }
-
-  private handle_response_data(results_area: HTMLElement, data: any): void {
-    if (results_area) {
-      results_area.innerHTML = data.value;
-    }
-  }
-
-  private clear_area(element: HTMLElement): void {
-    if (element!.children.length > 0) {
-      element!.innerHTML = '';
-    }
-  }
-
-  private loading_statement(element: HTMLElement): void {
-    if (element) {
-      if (element.children.length > 0) {
-        element.innerHTML = '<p class="ba_loader">Loading......</p>';
-      }
+    } catch (reason) {
+      console.error('do_autograde api call caught error:', reason);
+      const msg: string = 'Error on GET baAutograde.\n' + reason;
+      this.show_error(msg);
     }
   }
 
@@ -319,15 +290,35 @@ export class AssignmentsList {
   }
 
   public show_error(message: string): void {
-    const element = this.widget.node.getElementsByClassName(
-      'alert-danger'
-    )[0] as HTMLElement;
-    if (element) {
-      element.innerHTML = message;
-      element.style.display = 'block';
-    } else {
-      console.error('show_error element not found');
-      // Notification.emit(message, 'error', { autoClose: false });
-    }
+    console.error('Bulk Autograder showing Error:', message);
+    const body = document.createElement('pre');
+    body.style.maxHeight = '60vh';
+    body.style.overflowY = 'auto';
+    body.style.whiteSpace = 'pre-wrap';
+    body.style.wordBreak = 'break-word';
+    body.textContent = message;
+
+    void showDialog({
+      title: 'Bulk Autograder Error',
+      body: body as any,
+      buttons: [Dialog.okButton()],
+      hasClose: false
+    });
+  }
+
+  public show_info(message: string): void {
+    const body = document.createElement('pre');
+    body.style.maxHeight = '60vh';
+    body.style.overflowY = 'auto';
+    body.style.whiteSpace = 'pre-wrap';
+    body.style.wordBreak = 'break-word';
+    body.textContent = message;
+
+    void showDialog({
+      title: 'Bulk Autograder',
+      body: body as any,
+      buttons: [Dialog.okButton()],
+      hasClose: false
+    });
   }
 }
