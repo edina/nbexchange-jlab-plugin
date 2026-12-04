@@ -1,6 +1,6 @@
 import { Widget } from '@lumino/widgets';
 import { PageConfig } from '@jupyterlab/coreutils';
-import { Notification } from '@jupyterlab/apputils';
+import { showDialog, Dialog } from '@jupyterlab/apputils';
 
 import { requestAPI } from '../handler';
 
@@ -285,10 +285,34 @@ export class AssignmentsList {
   }
 
   public show_error(message: string): void {
-    Notification.emit(message, 'error', { autoClose: false });
+    const body = document.createElement('pre');
+    body.style.maxHeight = '60vh';
+    body.style.overflowY = 'auto';
+    body.style.whiteSpace = 'pre-wrap';
+    body.style.wordBreak = 'break-word';
+    body.textContent = message;
+
+    void showDialog({
+      title: 'Bulk Autograder Error',
+      body: body as any,
+      buttons: [Dialog.okButton()],
+      hasClose: false
+    });
   }
 
   public show_info(message: string): void {
-    Notification.emit(message, 'info', { autoClose: false });
+    const body = document.createElement('pre');
+    body.style.maxHeight = '60vh';
+    body.style.overflowY = 'auto';
+    body.style.whiteSpace = 'pre-wrap';
+    body.style.wordBreak = 'break-word';
+    body.textContent = message;
+
+    void showDialog({
+      title: 'Bulk Autograder',
+      body: body as any,
+      buttons: [Dialog.okButton()],
+      hasClose: false
+    });
   }
 }
