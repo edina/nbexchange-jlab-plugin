@@ -1,8 +1,35 @@
 import { Widget } from '@lumino/widgets';
 import { PageConfig } from '@jupyterlab/coreutils';
-// import { Notification } from '@jupyterlab/apputils';
+import { showDialog, Dialog } from '@jupyterlab/apputils';
 
 import { requestAPI } from '../handler';
+
+/**
+ * A simple widget that displays text content in a scrollable pre element
+ * with accessibility attributes and type-specific styling
+ */
+class MessageWidget extends Widget {
+  constructor(message: string, type: 'error' | 'info') {
+    super();
+    this.node.className = `jp-Dialog-content-text jp-nbexchange-message-${type}`;
+
+    // Add accessibility attributes for screen readers
+    if (type === 'error') {
+      this.node.setAttribute('role', 'alert');
+      this.node.setAttribute('aria-live', 'assertive');
+    } else {
+      this.node.setAttribute('aria-live', 'polite');
+    }
+
+    const pre = document.createElement('pre');
+    pre.style.maxHeight = '60vh';
+    pre.style.overflowY = 'auto';
+    pre.style.whiteSpace = 'pre-wrap';
+    pre.style.wordBreak = 'break-word';
+    pre.textContent = message;
+    this.node.appendChild(pre);
+  }
+}
 
 interface IAssignmentDetail {
   exchange: number;
@@ -110,98 +137,65 @@ export class AssignmentsList {
     try {
       data = await requestAPI<any>('getAssignment');
     } catch (reason: Error | any) {
-      console.error('load_list caught error:', reason);
       const msg: string = 'Error on GET /BaAssignment.\n' + reason;
-      this.show_error('<p>' + msg + '</p>');
+      this.show_error(msg);
       return;
     }
 
     if (data.success) {
       this.handle_load_list(data);
     } else {
-      this.show_error(
-        '<p>AssignmentsList.load_list() failed:</p>\n<pre>' +
-          data.value +
-          '</pre>'
-      );
+      this.show_error('AssignmentsList.load_list() failed:\n' + data.value);
     }
   }
 
   private handle_load_list(data: IBaAssignmentResponse): void {
     if (typeof data.value === 'string') {
-      this.show_error(
-        '<p>Error fetching gradable assignments:</p>\n<pre>' +
-          data.value +
-          '</pre>'
-      );
+      this.show_error('Error fetching gradable assignments:\n' + data.value);
     } else {
       this.load_list_success(data.value);
     }
   }
 
   private async do_collect(assignent_code: string) {
-    const results_area = this.widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
-    if (results_area) {
-      this.clear_area(results_area);
-      let data: any = null;
-      try {
-        data = await requestAPI<any>(
-          'baCollect?assignment_code=' + assignent_code
-        );
-      } catch (reason) {
-        console.error('do_collect caught error:', reason);
-        const msg: string = 'Error on GET baCollect.\n' + reason;
-        this.show_error('<p>' + msg + '</p>');
-      }
+    let data: any = null;
+    try {
+      data = await requestAPI<any>(
+        'baCollect?assignment_code=' + assignent_code
+      );
 
-      if (data) {
-        this.handle_response_data(results_area, data);
+      // Handle response - success or error from backend
+      if (data && data.success) {
+        this.show_info(data.value);
+        // Refresh the table to show updated counts
+        await this.load_list();
+      } else if (data) {
+        this.show_error('Collect failed: ' + data.value);
       }
+    } catch (reason) {
+      const msg: string = 'Error on GET baCollect.\n' + reason;
+      this.show_error(msg);
     }
   }
 
   private async do_autograde(assignent_code: string) {
-    const results_area = this.widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
-    if (results_area) {
-      this.loading_statement(results_area);
-      let data: any = null;
-      try {
-        data = await requestAPI<any>(
-          'baAutograde?assignment_code=' + assignent_code
-        );
-      } catch (reason) {
-        console.error('do_utograde caught error:', reason);
-        const msg: string = 'Error on GET baAutograde.\n' + reason;
-        this.show_error('<p>' + msg + '</p>');
+    let data: any = null;
+    try {
+      data = await requestAPI<any>(
+        'baAutograde?assignment_code=' + assignent_code
+      );
+
+      // Handle response - success or error from backend
+      if (data && data.success) {
+        this.show_info(data.value);
+        // Refresh the table to show updated counts
+        await this.load_list();
+      } else if (data) {
+        this.show_error('Autograde failed: ' + data.value);
       }
-
-      if (data) {
-        this.handle_response_data(results_area, data);
-      }
-    }
-  }
-
-  private handle_response_data(results_area: HTMLElement, data: any): void {
-    if (results_area) {
-      results_area.innerHTML = data.value;
-    }
-  }
-
-  private clear_area(element: HTMLElement): void {
-    if (element!.children.length > 0) {
-      element!.innerHTML = '';
-    }
-  }
-
-  private loading_statement(element: HTMLElement): void {
-    if (element) {
-      if (element.children.length > 0) {
-        element.innerHTML = '<p class="ba_loader">Loading......</p>';
-      }
+    } catch (reason) {
+      const msg: string = 'Error on GET baAutograde.\n' + reason;
+      this.show_error(msg);
     }
   }
 
@@ -258,21 +252,22 @@ export class AssignmentsList {
         ', Local count:' +
         data.locally
     );
-    let disable_button = false;
-    if (data.exchange === data.locally) {
-      disable_button = true;
-    }
+    // Collect button: always enabled when there are exchange submissions
+    // (students can submit multiple times, so exchange===locally doesn't mean "nothing new")
+    const disable_collect = data.exchange === 0;
     const collectButton: HTMLButtonElement = this.make_button(
       assignment_code,
       'Collect',
-      disable_button,
+      disable_collect,
       this.do_collect.bind(this),
       assignment_code
     );
+    // Bulk Autograde should be disabled if there are no local submissions to autograde
+    const disable_autograde = data.locally === 0;
     const autogradeButton: HTMLButtonElement = this.make_button(
       assignment_code,
       'Bulk Autograde',
-      false,
+      disable_autograde,
       this.do_autograde.bind(this),
       assignment_code
     );
@@ -319,15 +314,24 @@ export class AssignmentsList {
   }
 
   public show_error(message: string): void {
-    const element = this.widget.node.getElementsByClassName(
-      'alert-danger'
-    )[0] as HTMLElement;
-    if (element) {
-      element.innerHTML = message;
-      element.style.display = 'block';
-    } else {
-      console.error('show_error element not found');
-      // Notification.emit(message, 'error', { autoClose: false });
-    }
+    const body = new MessageWidget(message, 'error');
+
+    void showDialog({
+      title: 'Bulk Autograder: Error',
+      body: body,
+      buttons: [Dialog.okButton()],
+      hasClose: false
+    });
+  }
+
+  public show_info(message: string): void {
+    const body = new MessageWidget(message, 'info');
+
+    void showDialog({
+      title: 'Bulk Autograder: Success',
+      body: body,
+      buttons: [Dialog.okButton()],
+      hasClose: false
+    });
   }
 }

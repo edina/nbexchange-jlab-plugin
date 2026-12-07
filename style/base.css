@@ -4,6 +4,11 @@
     https://jupyterlab.readthedocs.io/en/stable/developer/css.html
 */
 
+.tab-pane {
+  padding: 0.5em;
+  margin: 0.5em;
+}
+
 .action-group {
   margin: 5px 0;
 
@@ -188,4 +193,15 @@
       background-position: 0 0;
     }
   }
+}
+
+/* Bulk Autograder message dialog styling */
+.jp-nbexchange-message-error {
+  border-left: 4px solid var(--jp-error-color1);
+  padding-left: 12px;
+}
+
+.jp-nbexchange-message-info {
+  border-left: 4px solid var(--jp-info-color1);
+  padding-left: 12px;
 }

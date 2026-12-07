@@ -58,11 +58,11 @@ class HistoryList(BaseListerClass):
             self.exchange.api_timeout = 30  # seconds
             if self.exchange.coursedir.course_id:
                 """List history for specific course"""
-                self.log.info(f"calling exchange.api_request with course_code {self.exchange.coursedir.course_id}")
+                self.log.debug(f"calling exchange.api_request with course_code {self.exchange.coursedir.course_id}")
                 r = self.exchange.api_request(f"history?course_id={quote_plus(self.exchange.coursedir.course_id)}")
             else:
                 """List history for all courses"""
-                self.log.info("calling exchange.api_request withOUT course_code")
+                self.log.debug("calling exchange.api_request withOUT course_code")
                 r = self.exchange.api_request("history")
         except requests.exceptions.Timeout:
             raise HistoryError("Timed out trying to reach the exchange service to list history.")
@@ -187,12 +187,13 @@ class HistoryList(BaseListerClass):
                     config=config, course_code=course_code, assignment_code=assignment_code, student=student
                 )
 
+                # Download into Downloads/<course-code>/<assignment>/<student>
                 local_dest_path = os.path.join(
                     os.environ.get("HOME", "."),
                     "Downloads",
-                    nbc.coursedir.course_id,
+                    course_code,
+                    assignment_code,
                     student,
-                    nbc.coursedir.assignment_id,
                 )
                 self._do_download(nbc, local_dest_path, path)
 

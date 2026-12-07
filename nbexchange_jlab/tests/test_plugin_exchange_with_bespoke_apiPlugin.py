@@ -30,7 +30,7 @@ class JWTApiPlugin(BaseApiPlugin):
 
 
 @pytest.mark.gen_test
-def test_exhange_api_request_post():
+def test_exhange_api_request_post(monkeypatch):
 
     plugin = Exchange()
     plugin.api_plugin_class = JWTApiPlugin
@@ -43,19 +43,14 @@ def test_exhange_api_request_post():
         assert args[0] == plugin.service_url() + "test"
         return "Success"
 
-    naas_token = os.environ.get("DEMO_JWT")
-    os.environ["DEMO_JWT"] = "test_token"
+    monkeypatch.setenv("DEMO_JWT", "test_token")
     with patch("nbexchange_jlab.plugins.exchange.requests.post", side_effect=asserts):
         called = plugin.api_request("test", method="POST")
         assert called == "Success"
-    if naas_token is not None:
-        os.environ["DEMO_JWT"] = naas_token
-    else:
-        del os.environ["DEMO_JWT"]
 
 
 @pytest.mark.gen_test
-def test_exhange_api_request_delete():
+def test_exhange_api_request_delete(monkeypatch):
     plugin = Exchange()
     plugin.api_plugin_class = JWTApiPlugin
 
@@ -67,19 +62,14 @@ def test_exhange_api_request_delete():
         assert args[0] == plugin.service_url() + "test"
         return "Success"
 
-    naas_token = os.environ.get("DEMO_JWT")
-    os.environ["DEMO_JWT"] = "test_token"
+    monkeypatch.setenv("DEMO_JWT", "test_token")
     with patch("nbexchange_jlab.plugins.exchange.requests.delete", side_effect=asserts):
         called = plugin.api_request("test", method="DELETE")
         assert called == "Success"
-    if naas_token is not None:
-        os.environ["DEMO_JWT"] = naas_token
-    else:
-        del os.environ["DEMO_JWT"]
 
 
 @pytest.mark.gen_test
-def test_exhange_api_request_get():
+def test_exhange_api_request_get(monkeypatch):
     plugin = Exchange()
     plugin.api_plugin_class = JWTApiPlugin
 
@@ -91,12 +81,7 @@ def test_exhange_api_request_get():
         assert args[0] == plugin.service_url() + "test"
         return "Success"
 
-    naas_token = os.environ.get("DEMO_JWT")
-    os.environ["DEMO_JWT"] = "test_token"
+    monkeypatch.setenv("DEMO_JWT", "test_token")
     with patch("nbexchange_jlab.plugins.exchange.requests.get", side_effect=asserts):
         called = plugin.api_request("test")
         assert called == "Success"
-    if naas_token is not None:
-        os.environ["DEMO_JWT"] = naas_token
-    else:
-        del os.environ["DEMO_JWT"]

@@ -48,7 +48,7 @@ class ExchangeFetchFeedback(ABCExchangeFetchFeedback, NBExchange):
                 try:
                     timestamp = f["timestamp"]
                     os.makedirs(os.path.join(self.dest_path, timestamp), exist_ok=True)
-                    self.log.info(f"Downloading feedback to {os.path.join(self.dest_path, timestamp)}")
+                    self.log.debug(f"Downloading feedback to {os.path.join(self.dest_path, timestamp)}")
                     with open(os.path.join(self.dest_path, timestamp, f["filename"]), "wb") as handle:
                         handle.write(base64.b64decode(f["content"]))
                 except Exception as e:  # TODO: exception handling
@@ -57,6 +57,6 @@ class ExchangeFetchFeedback(ABCExchangeFetchFeedback, NBExchange):
             self.fail(content.get("note", "could not get feedback"))
 
     def copy_files(self):
-        self.log.info(f"Destination: {self.dest_path}")
+        self.log.debug(f"Destination: {self.dest_path}")
         self.download()
         self.log.debug(f"Fetched as: {self.coursedir.notebook_id}")

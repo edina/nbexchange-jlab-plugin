@@ -4,16 +4,23 @@
 
 import { BulkAutogradeWidget } from './index';
 import { JupyterFrontEnd } from '@jupyterlab/application';
+import { showDialog } from '@jupyterlab/apputils';
 
 import { requestAPI } from '../handler';
 jest.mock('../handler', () => ({ requestAPI: jest.fn() }));
+
+jest.mock('@jupyterlab/apputils', () => ({
+  showDialog: jest.fn(),
+  Dialog: {
+    okButton: jest.fn(() => ({ label: 'OK' }))
+  }
+}));
 
 import { BaAssignmentsList, AssignmentsList } from './bulkAutograde';
 
 /* tests still to write */
 // load list returns data.success false
 // load_list_success adds the blurb of text
-// show_error gets widget with missing 'alert-danger' class
 
 describe('bulkAutograde instanciation', () => {
   beforeEach(() => {
@@ -41,11 +48,6 @@ describe('bulkAutograde instanciation', () => {
     expect(
       widget.node.querySelector('#refresh_assignment_list')
     ).not.toBeNull();
-    expect(
-      widget.node.querySelector('#baautograde-alert-danger')
-    ).not.toBeNull();
-    expect(widget.node.querySelector('#baautograde-alert-info')).not.toBeNull();
-    expect(widget.node.querySelector('#results-panel-group')).not.toBeNull();
   });
 
   it('creates an AssignmentsList instance', async () => {
@@ -82,20 +84,17 @@ describe('BulkAutogradeWidget integration', () => {
     const err = new Error('Faux network failure');
     (requestAPI as jest.Mock).mockRejectedValue(err);
 
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
     const app = {} as JupyterFrontEnd;
-    const widget = new BulkAutogradeWidget(app);
+    new BulkAutogradeWidget(app);
 
-    const error_box = widget.node.querySelector(
-      '#baautograde-alert-danger'
-    ) as HTMLElement;
     // wait for the asynchronous load_list invoked by the widget
     await new Promise(resolve => setTimeout(resolve, 0));
-    expect(errorSpy).toHaveBeenCalled();
 
-    expect(error_box.innerHTML).toContain('Error on GET /BaAssignment');
-    errorSpy.mockRestore();
+    expect(showDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Bulk Autograder: Error'
+      })
+    );
   });
 
   it('shows string error if getAssignment says success:false', async () => {
@@ -105,15 +104,14 @@ describe('BulkAutogradeWidget integration', () => {
     });
 
     const app = {} as JupyterFrontEnd;
-    const widget = new BulkAutogradeWidget(app);
+    new BulkAutogradeWidget(app);
 
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    const msgEl = widget.node.querySelector(
-      '#baautograde-alert-danger'
-    ) as HTMLElement;
-    expect(msgEl.innerHTML).toContain(
-      '<p>Error fetching gradable assignments:</p>\n<pre>no assignments</pre>'
+    expect(showDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Bulk Autograder: Error'
+      })
     );
   });
 
@@ -124,15 +122,14 @@ describe('BulkAutogradeWidget integration', () => {
     });
 
     const app = {} as JupyterFrontEnd;
-    const widget = new BulkAutogradeWidget(app);
+    new BulkAutogradeWidget(app);
 
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    const msgEl = widget.node.querySelector(
-      '#baautograde-alert-danger'
-    ) as HTMLElement;
-    expect(msgEl.innerHTML).toContain(
-      '<p>Error fetching gradable assignments:</p>\n<pre>no assignments</pre>'
+    expect(showDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Bulk Autograder: Error'
+      })
     );
   });
 
@@ -180,15 +177,18 @@ describe('BulkAutogradeWidget integration', () => {
     let collectBtn = table.querySelector(
       'button[aria-label="Collect for Assignment assign1"]'
     ) as HTMLButtonElement;
-    const autogradeBtn = widget.node.querySelector(
+    let autogradeBtn = widget.node.querySelector(
       'button[aria-label="Bulk Autograde for Assignment assign1"]'
     ) as HTMLButtonElement;
 
     expect(collectBtn).not.toBeNull();
+    // assign1 has exchange:1, locally:0 - has exchange submissions, so collect enabled
     expect(collectBtn.disabled).toBe(false);
     expect(autogradeBtn).not.toBeNull();
+    // assign1 has locally:0 - no local submissions, so autograde disabled
+    expect(autogradeBtn.disabled).toBe(true);
 
-    // Check assign2 row: collect button disabled
+    // Check assign2 row: both buttons enabled
     assignRow = table.querySelector(
       'tr[aria-label="assign2"]'
     ) as HTMLTableRowElement;
@@ -196,9 +196,16 @@ describe('BulkAutogradeWidget integration', () => {
     collectBtn = table.querySelector(
       'button[aria-label="Collect for Assignment assign2"]'
     ) as HTMLButtonElement;
+    autogradeBtn = widget.node.querySelector(
+      'button[aria-label="Bulk Autograde for Assignment assign2"]'
+    ) as HTMLButtonElement;
 
     expect(collectBtn).not.toBeNull();
-    expect(collectBtn.disabled).toBe(true);
+    // assign2 has exchange:1 - has exchange submissions, so collect enabled
+    expect(collectBtn.disabled).toBe(false);
+    expect(autogradeBtn).not.toBeNull();
+    // assign2 has locally:1 - has local submissions, so autograde enabled
+    expect(autogradeBtn.disabled).toBe(false);
   });
 });
 
@@ -228,7 +235,7 @@ describe('BulkAutogradeWidget collect functionality', () => {
       if ((endpoint as string).startsWith('baCollect?')) {
         return Promise.resolve({
           success: true,
-          value: '<div>collected</div>'
+          value: 'collected'
         });
       }
       return Promise.resolve({});
@@ -246,29 +253,30 @@ describe('BulkAutogradeWidget collect functionality', () => {
     // click collect
     collectBtn.click();
     await new Promise(resolve => setTimeout(resolve, 0));
-    const results = widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
 
-    expect(results.innerHTML).toContain('collected');
+    expect(showDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Bulk Autograder: Success'
+      })
+    );
   });
 
-  // row2 rather than row1 since row2 collect button is disabled
-  it('The disabled collect button does not work function', async () => {
+  // Test that collect button is disabled when there are no exchange submissions
+  it('The disabled collect button does not work when no exchange submissions', async () => {
     (requestAPI as jest.Mock).mockImplementation((endpoint: string) => {
       if (endpoint === 'getAssignment') {
         return Promise.resolve({
           success: 'true',
           value: {
-            assign1: { exchange: 1, locally: 0 },
-            assign2: { exchange: 1, locally: 1 }
+            assign1: { exchange: 0, locally: 0 },
+            assign2: { exchange: 1, locally: 0 }
           }
         });
       }
       if ((endpoint as string).startsWith('baCollect?')) {
         return Promise.resolve({
           success: true,
-          value: '<div>collected</div>'
+          value: 'collected'
         });
       }
 
@@ -280,18 +288,17 @@ describe('BulkAutogradeWidget collect functionality', () => {
 
     await new Promise(resolve => setTimeout(resolve, 0));
 
+    // assign1 has exchange:0, so collect button should be disabled
     const collectBtn = widget.node.querySelector(
-      'button[aria-label="Collect for Assignment assign2"]'
+      'button[aria-label="Collect for Assignment assign1"]'
     ) as HTMLButtonElement;
 
-    // click collect
+    // click collect (button is disabled, should not trigger API call)
     collectBtn.click();
     await new Promise(resolve => setTimeout(resolve, 0));
-    const results = widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
 
-    expect(results.innerHTML).not.toContain('collected');
+    // Should not have called showDialog since button was disabled
+    expect(showDialog).not.toHaveBeenCalled();
   });
 
   it('handles collect api failure gracefully', async () => {
@@ -307,8 +314,6 @@ describe('BulkAutogradeWidget collect functionality', () => {
       return Promise.reject('bad');
     });
 
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
     const app = {} as JupyterFrontEnd;
     const widget = new BulkAutogradeWidget(app);
 
@@ -320,13 +325,11 @@ describe('BulkAutogradeWidget collect functionality', () => {
     collectBtn.click();
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    expect(errorSpy).toHaveBeenCalled();
-    const alert = widget.node.querySelector(
-      '#baautograde-alert-danger'
-    ) as HTMLElement;
-    expect(alert.innerHTML).toContain('Error on GET baCollect');
-
-    errorSpy.mockRestore();
+    expect(showDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Bulk Autograder: Error'
+      })
+    );
   });
 });
 
@@ -348,14 +351,16 @@ describe('BulkAutogradeWidget autograde functionality', () => {
         return Promise.resolve({
           success: 'true',
           value: {
-            assign1: { exchange: 1, locally: 0 },
-            assign2: { exchange: 1, locally: 1 }
+            assign1: { exchange: 1, locally: 1 }
           }
         });
       }
 
       if ((endpoint as string).startsWith('baAutograde?')) {
-        return Promise.resolve({ value: '<div>autograded</div>' });
+        return Promise.resolve({
+          success: true,
+          value: 'autograded'
+        });
       }
       return Promise.resolve({});
     });
@@ -377,14 +382,15 @@ describe('BulkAutogradeWidget autograde functionality', () => {
     ) as HTMLButtonElement;
 
     await new Promise(resolve => setTimeout(resolve, 0));
-    const results = widget.node.querySelector(
-      '#results-panel-group'
-    ) as HTMLElement;
 
     // click autograde
     autogradeBtn.click();
     await new Promise(resolve => setTimeout(resolve, 0));
-    expect(results.innerHTML).toContain('autograded');
+    expect(showDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Bulk Autograder: Success'
+      })
+    );
   });
 
   it('handles autograde api failure gracefully', async () => {
@@ -393,14 +399,12 @@ describe('BulkAutogradeWidget autograde functionality', () => {
         return Promise.resolve({
           success: 'true',
           value: {
-            assign1: { exchange: 1, locally: 0 }
+            assign1: { exchange: 1, locally: 1 }
           }
         });
       }
       return Promise.reject('bad');
     });
-
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
     const app = {} as JupyterFrontEnd;
     const widget = new BulkAutogradeWidget(app);
@@ -413,12 +417,10 @@ describe('BulkAutogradeWidget autograde functionality', () => {
     autogradeBtn.click();
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    expect(errorSpy).toHaveBeenCalled();
-    const alert = widget.node.querySelector(
-      '#baautograde-alert-danger'
-    ) as HTMLElement;
-    expect(alert.innerHTML).toContain('Error on GET baAutograde');
-
-    errorSpy.mockRestore();
+    expect(showDialog).toHaveBeenCalledWith(
+      expect.objectContaining({
+        title: 'Bulk Autograder: Error'
+      })
+    );
   });
 });

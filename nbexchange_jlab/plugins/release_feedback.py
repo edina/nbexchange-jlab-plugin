@@ -95,7 +95,7 @@ class ExchangeReleaseFeedback(ABCExchangeReleaseFeedback, NBExchange):
             self.log.debug("Unique key is: {}".format(unique_key))
             checksum = notebook_hash(nbfile, unique_key)
 
-            self.log.info(
+            self.log.debug(
                 "Releasing feedback for student '{}' on assignment '{}/{}/{}' ({})".format(
                     student_id,
                     self.coursedir.course_id,
@@ -143,4 +143,4 @@ class ExchangeReleaseFeedback(ABCExchangeReleaseFeedback, NBExchange):
         if not data["success"]:
             self.fail(data["note"])
 
-        self.log.info("Successfully uploaded feedback for assignment.")
+        self.log.debug("Successfully uploaded feedback for assignment.")
