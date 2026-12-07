@@ -4,6 +4,11 @@
     https://jupyterlab.readthedocs.io/en/stable/developer/css.html
 */
 
+.tab-pane {
+  padding: 0.5em;
+  margin: 0.5em;
+}
+
 .action-group {
   margin: 5px 0;
 
