@@ -252,21 +252,22 @@ export class AssignmentsList {
         ', Local count:' +
         data.locally
     );
-    let disable_button = false;
-    if (data.exchange === data.locally) {
-      disable_button = true;
-    }
+    // Collect button: always enabled when there are exchange submissions
+    // (students can submit multiple times, so exchange===locally doesn't mean "nothing new")
+    const disable_collect = data.exchange === 0;
     const collectButton: HTMLButtonElement = this.make_button(
       assignment_code,
       'Collect',
-      disable_button,
+      disable_collect,
       this.do_collect.bind(this),
       assignment_code
     );
+    // Bulk Autograde should be disabled if there are no local submissions to autograde
+    const disable_autograde = data.locally === 0;
     const autogradeButton: HTMLButtonElement = this.make_button(
       assignment_code,
       'Bulk Autograde',
-      false,
+      disable_autograde,
       this.do_autograde.bind(this),
       assignment_code
     );

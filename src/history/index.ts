@@ -14,6 +14,7 @@ export class HistoryWidget extends Widget {
 
     // In the exchange istelf, the "get submission" action checks for subscription, *and instructor role*.
     this.node.innerHTML = [
+      '<div id="history_widget" class="tab-pane">',
       '  <h2 id="history_h2">NbExchange Interaction History</h2>',
       '  <div id="history-toolbar" class="row list_toolbar" >',
       '    <div class="col-sm-8 no-padding history-activity">',
@@ -36,7 +37,8 @@ export class HistoryWidget extends Widget {
       '    <span>Loading history…</span>',
       '  </div>',
       '  <div class="panel-group" id="actions-panel-group">',
-      '  </div>'
+      '  </div>',
+      '</div>'
     ].join('\n');
     this.node.style.overflowY = 'auto';
 

@@ -177,15 +177,18 @@ describe('BulkAutogradeWidget integration', () => {
     let collectBtn = table.querySelector(
       'button[aria-label="Collect for Assignment assign1"]'
     ) as HTMLButtonElement;
-    const autogradeBtn = widget.node.querySelector(
+    let autogradeBtn = widget.node.querySelector(
       'button[aria-label="Bulk Autograde for Assignment assign1"]'
     ) as HTMLButtonElement;
 
     expect(collectBtn).not.toBeNull();
+    // assign1 has exchange:1, locally:0 - has exchange submissions, so collect enabled
     expect(collectBtn.disabled).toBe(false);
     expect(autogradeBtn).not.toBeNull();
+    // assign1 has locally:0 - no local submissions, so autograde disabled
+    expect(autogradeBtn.disabled).toBe(true);
 
-    // Check assign2 row: collect button disabled
+    // Check assign2 row: both buttons enabled
     assignRow = table.querySelector(
       'tr[aria-label="assign2"]'
     ) as HTMLTableRowElement;
@@ -193,9 +196,16 @@ describe('BulkAutogradeWidget integration', () => {
     collectBtn = table.querySelector(
       'button[aria-label="Collect for Assignment assign2"]'
     ) as HTMLButtonElement;
+    autogradeBtn = widget.node.querySelector(
+      'button[aria-label="Bulk Autograde for Assignment assign2"]'
+    ) as HTMLButtonElement;
 
     expect(collectBtn).not.toBeNull();
-    expect(collectBtn.disabled).toBe(true);
+    // assign2 has exchange:1 - has exchange submissions, so collect enabled
+    expect(collectBtn.disabled).toBe(false);
+    expect(autogradeBtn).not.toBeNull();
+    // assign2 has locally:1 - has local submissions, so autograde enabled
+    expect(autogradeBtn.disabled).toBe(false);
   });
 });
 
@@ -251,15 +261,15 @@ describe('BulkAutogradeWidget collect functionality', () => {
     );
   });
 
-  // row2 rather than row1 since row2 collect button is disabled
-  it('The disabled collect button does not work function', async () => {
+  // Test that collect button is disabled when there are no exchange submissions
+  it('The disabled collect button does not work when no exchange submissions', async () => {
     (requestAPI as jest.Mock).mockImplementation((endpoint: string) => {
       if (endpoint === 'getAssignment') {
         return Promise.resolve({
           success: 'true',
           value: {
-            assign1: { exchange: 1, locally: 0 },
-            assign2: { exchange: 1, locally: 1 }
+            assign1: { exchange: 0, locally: 0 },
+            assign2: { exchange: 1, locally: 0 }
           }
         });
       }
@@ -278,8 +288,9 @@ describe('BulkAutogradeWidget collect functionality', () => {
 
     await new Promise(resolve => setTimeout(resolve, 0));
 
+    // assign1 has exchange:0, so collect button should be disabled
     const collectBtn = widget.node.querySelector(
-      'button[aria-label="Collect for Assignment assign2"]'
+      'button[aria-label="Collect for Assignment assign1"]'
     ) as HTMLButtonElement;
 
     // click collect (button is disabled, should not trigger API call)
@@ -340,8 +351,7 @@ describe('BulkAutogradeWidget autograde functionality', () => {
         return Promise.resolve({
           success: 'true',
           value: {
-            assign1: { exchange: 1, locally: 0 },
-            assign2: { exchange: 1, locally: 1 }
+            assign1: { exchange: 1, locally: 1 }
           }
         });
       }
@@ -389,7 +399,7 @@ describe('BulkAutogradeWidget autograde functionality', () => {
         return Promise.resolve({
           success: 'true',
           value: {
-            assign1: { exchange: 1, locally: 0 }
+            assign1: { exchange: 1, locally: 1 }
           }
         });
       }
