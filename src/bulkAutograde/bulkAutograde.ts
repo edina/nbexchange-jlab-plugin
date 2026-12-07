@@ -159,7 +159,10 @@ export class AssignmentsList {
       // Handle response - success or error from backend
       if (data && data.success) {
         this.show_info(data.value);
+        // Refresh the table to show updated counts
+        await this.load_list();
       } else if (data) {
+        console.error('do_collect has data, but success is false:', data.value);
         this.show_error('Collect failed: ' + data.value);
       }
     } catch (reason) {
@@ -179,6 +182,8 @@ export class AssignmentsList {
       // Handle response - success or error from backend
       if (data && data.success) {
         this.show_info(data.value);
+        // Refresh the table to show updated counts
+        await this.load_list();
       } else if (data) {
         console.error(
           'do_autograde has data, but success is false:',
