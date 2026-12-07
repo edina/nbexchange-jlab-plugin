@@ -272,7 +272,6 @@ export class HistoryList {
     try {
       data = await requestAPI<any>('history?course_id=' + course_id);
     } catch (reason) {
-      console.error('load_list caught error:', reason);
       const msg: string = `Error on GET /history.\n${reason}`;
       this.show_error(msg);
       return;
@@ -444,7 +443,6 @@ class Action {
         });
       }
     } catch (reason) {
-      console.error('Action do_download caught error:', reason);
       const msg: string = 'Error on GET hisDownload.\n' + reason;
       Notification.emit(msg, 'error', { autoClose: false });
     }
@@ -479,7 +477,6 @@ class Action {
         });
       }
     } catch (reason) {
-      console.error('Action do_collect caught error:', reason);
       const msg: string = 'Error on GET hisCollect.\n' + reason;
       Notification.emit(msg, 'error', { autoClose: false });
     }

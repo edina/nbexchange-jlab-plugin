@@ -41,7 +41,7 @@ class BaseListerClass(LoggingConfigurable):
             True if the feature is enabled, False otherwise.
         """
         config = self.load_config()
-        self.log.info(f"Loaded config: {config}")
+        self.log.debug(f"Loaded config: {config}")
 
         course_dir = config.get("CourseDirectory")
         if course_dir is None or isinstance(course_dir, LazyConfigValue):
@@ -72,10 +72,10 @@ class BaseListerClass(LoggingConfigurable):
 
             submitted_students = api.get_submitted_students("*")
             if submitted_students and len(submitted_students) > 0:
-                self.log.info(f"Found {len(submitted_students)} submissions for autograde")
+                self.log.debug(f"Found {len(submitted_students)} submissions for autograde")
                 return True
 
-            self.log.info("No submissions found for any assignment")
+            self.log.debug("No submissions found for any assignment")
             return False
 
         except Exception as e:
@@ -103,10 +103,10 @@ class BaseListerClass(LoggingConfigurable):
             if history_result.get("success") and history_result.get("value"):
                 history_data = history_result["value"]
                 if isinstance(history_data, list) and len(history_data) > 0:
-                    self.log.info(f"Found {len(history_data)} history entries")
+                    self.log.debug(f"Found {len(history_data)} history entries")
                     return True
                 else:
-                    self.log.info("History returned empty list")
+                    self.log.debug("History returned empty list")
                     return False
             else:
                 self.log.warning(f"History query was not successful: {history_result}")

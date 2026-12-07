@@ -127,7 +127,6 @@ export class AssignmentsList {
     try {
       data = await requestAPI<any>('getAssignment');
     } catch (reason: Error | any) {
-      console.error('load_list api call caught error:', reason);
       const msg: string = 'Error on GET /BaAssignment.\n' + reason;
       this.show_error(msg);
       return;
@@ -136,7 +135,6 @@ export class AssignmentsList {
     if (data.success) {
       this.handle_load_list(data);
     } else {
-      console.error('load_list data.success not true:', data.value);
       this.show_error('AssignmentsList.load_list() failed:\n' + data.value);
     }
   }
@@ -162,11 +160,9 @@ export class AssignmentsList {
         // Refresh the table to show updated counts
         await this.load_list();
       } else if (data) {
-        console.error('do_collect has data, but success is false:', data.value);
         this.show_error('Collect failed: ' + data.value);
       }
     } catch (reason) {
-      console.error('do_collect api call caught error:', reason);
       const msg: string = 'Error on GET baCollect.\n' + reason;
       this.show_error(msg);
     }
@@ -185,14 +181,9 @@ export class AssignmentsList {
         // Refresh the table to show updated counts
         await this.load_list();
       } else if (data) {
-        console.error(
-          'do_autograde has data, but success is false:',
-          data.value
-        );
         this.show_error('Autograde failed: ' + data.value);
       }
     } catch (reason) {
-      console.error('do_autograde api call caught error:', reason);
       const msg: string = 'Error on GET baAutograde.\n' + reason;
       this.show_error(msg);
     }
@@ -312,7 +303,6 @@ export class AssignmentsList {
   }
 
   public show_error(message: string): void {
-    console.error('Bulk Autograder showing Error:', message);
     const body = new MessageWidget(message);
 
     void showDialog({
@@ -324,7 +314,6 @@ export class AssignmentsList {
   }
 
   public show_info(message: string): void {
-    console.info('Bulk Autograder showing Info:', message);
     const body = new MessageWidget(message);
 
     void showDialog({

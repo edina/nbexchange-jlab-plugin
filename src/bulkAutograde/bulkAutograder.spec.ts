@@ -84,26 +84,20 @@ describe('BulkAutogradeWidget integration', () => {
     const err = new Error('Faux network failure');
     (requestAPI as jest.Mock).mockRejectedValue(err);
 
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
     const app = {} as JupyterFrontEnd;
     new BulkAutogradeWidget(app);
 
     // wait for the asynchronous load_list invoked by the widget
     await new Promise(resolve => setTimeout(resolve, 0));
-    expect(errorSpy).toHaveBeenCalled();
 
     expect(showDialog).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Bulk Autograder: Error'
       })
     );
-    errorSpy.mockRestore();
   });
 
   it('shows string error if getAssignment says success:false', async () => {
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
     (requestAPI as jest.Mock).mockResolvedValue({
       success: 'false',
       value: 'no assignments'
@@ -119,12 +113,9 @@ describe('BulkAutogradeWidget integration', () => {
         title: 'Bulk Autograder: Error'
       })
     );
-    errorSpy.mockRestore();
   });
 
   it('shows string error if getAssignment says success:true', async () => {
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
     (requestAPI as jest.Mock).mockResolvedValue({
       success: 'true',
       value: 'no assignments'
@@ -140,7 +131,6 @@ describe('BulkAutogradeWidget integration', () => {
         title: 'Bulk Autograder: Error'
       })
     );
-    errorSpy.mockRestore();
   });
 
   it('builds table on success and buttons show as expected', async () => {
@@ -222,8 +212,6 @@ describe('BulkAutogradeWidget collect functionality', () => {
   });
 
   it('The collect button works correctly', async () => {
-    const infoSpy = jest.spyOn(console, 'info').mockImplementation(() => {});
-
     (requestAPI as jest.Mock).mockImplementation((endpoint: string) => {
       if (endpoint === 'getAssignment') {
         return Promise.resolve({
@@ -261,7 +249,6 @@ describe('BulkAutogradeWidget collect functionality', () => {
         title: 'Bulk Autograder: Success'
       })
     );
-    infoSpy.mockRestore();
   });
 
   // row2 rather than row1 since row2 collect button is disabled
@@ -304,8 +291,6 @@ describe('BulkAutogradeWidget collect functionality', () => {
   });
 
   it('handles collect api failure gracefully', async () => {
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
     (requestAPI as jest.Mock).mockImplementation((endpoint: string) => {
       if (endpoint === 'getAssignment') {
         return Promise.resolve({
@@ -329,14 +314,11 @@ describe('BulkAutogradeWidget collect functionality', () => {
     collectBtn.click();
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    expect(errorSpy).toHaveBeenCalled();
     expect(showDialog).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Bulk Autograder: Error'
       })
     );
-
-    errorSpy.mockRestore();
   });
 });
 
@@ -353,8 +335,6 @@ describe('BulkAutogradeWidget autograde functionality', () => {
   });
 
   it('The autograde button works correctly', async () => {
-    const infoSpy = jest.spyOn(console, 'info').mockImplementation(() => {});
-
     (requestAPI as jest.Mock).mockImplementation((endpoint: string) => {
       if (endpoint === 'getAssignment') {
         return Promise.resolve({
@@ -401,7 +381,6 @@ describe('BulkAutogradeWidget autograde functionality', () => {
         title: 'Bulk Autograder: Success'
       })
     );
-    infoSpy.mockRestore();
   });
 
   it('handles autograde api failure gracefully', async () => {
@@ -417,8 +396,6 @@ describe('BulkAutogradeWidget autograde functionality', () => {
       return Promise.reject('bad');
     });
 
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
-
     const app = {} as JupyterFrontEnd;
     const widget = new BulkAutogradeWidget(app);
 
@@ -430,13 +407,10 @@ describe('BulkAutogradeWidget autograde functionality', () => {
     autogradeBtn.click();
     await new Promise(resolve => setTimeout(resolve, 0));
 
-    expect(errorSpy).toHaveBeenCalled();
     expect(showDialog).toHaveBeenCalledWith(
       expect.objectContaining({
         title: 'Bulk Autograder: Error'
       })
     );
-
-    errorSpy.mockRestore();
   });
 });

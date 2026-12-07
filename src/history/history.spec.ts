@@ -150,21 +150,18 @@ describe('HistoryWidget', () => {
   it('handles network error when loading history list', async () => {
     const notificationSpy = jest.spyOn(Notification, 'emit');
     (requestAPI as jest.Mock).mockRejectedValue(new Error('Network Error'));
-    const errorSpy = jest.spyOn(console, 'error').mockImplementation(() => {});
 
     const app = {} as JupyterFrontEnd;
     new HistoryWidget(app);
 
     // wait for the asynchronous load_list invoked by the widget
     await new Promise(resolve => setTimeout(resolve, 0));
-    expect(errorSpy).toHaveBeenCalled();
 
     expect(notificationSpy).toHaveBeenCalledWith(
       expect.stringContaining('Error on GET /history'),
       'error',
       { autoClose: false }
     );
-    errorSpy.mockRestore();
     notificationSpy.mockRestore();
   });
 

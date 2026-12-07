@@ -35,13 +35,13 @@ class FeatureStatusManager(BaseListerClass):
         if history_config:
             history_enabled = self.has_history_data()
             if not history_enabled:
-                self.log.info("History disabled: no history data available")
+                self.log.debug("History disabled: no history data available")
 
         bulk_enabled = False
         if bulk_config:
             bulk_enabled = self.has_submissions_for_autograde()
             if not bulk_enabled:
-                self.log.info("Bulk autograde disabled: no submissions to autograde")
+                self.log.debug("Bulk autograde disabled: no submissions to autograde")
 
         features = {
             "history": history_enabled,

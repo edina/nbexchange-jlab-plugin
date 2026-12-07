@@ -52,8 +52,6 @@ class ExchangeSubmit(ABCExchangeSubmit, NBExchange):
 
     def upload(self, file: bytes, timestamp: str):
         self.log.debug(f"ExchangeSubmit uploading to: {self.service_url()}")
-        self.log.info(f"Source: {self.src_path}")
-        self.log.info("Destination: The exhange service")
 
         # validate timestamp
         timestamp = self.check_timezone(parser.parse(timestamp)).strftime(self.timestamp_format)
@@ -82,7 +80,7 @@ class ExchangeSubmit(ABCExchangeSubmit, NBExchange):
         if not data["success"]:
             self.fail(data["note"])
 
-        self.log.info(f"Submitted as: {self.coursedir.course_id} {self.coursedir.assignment_id} {timestamp}")
+        self.log.debug(f"Submitted as: {self.coursedir.course_id} {self.coursedir.assignment_id} {timestamp}")
 
     # Like the default Submit, we log differences, and do not render then in the display
     # (not sure that's any ues to anyone - but that's what the original does)

@@ -332,20 +332,20 @@ class ExchangeList(ABCExchangeList, NBExchange):
 
         assignments = self.parse_assignments()
         if self.inbound or self.cached:
-            self.log.info("Submitted assignments:")
+            self.log.debug("Submitted assignments:")
             for assignment in assignments:
                 for info in assignment["submissions"]:
-                    self.log.info(DefaultExchangeList.format_inbound_assignment(self, info))
+                    self.log.debug(DefaultExchangeList.format_inbound_assignment(self, info))
         else:
-            self.log.info("Released assignments:")
+            self.log.debug("Released assignments:")
             for info in assignments:
-                self.log.info(DefaultExchangeList.format_outbound_assignment(self, info))
+                self.log.debug(DefaultExchangeList.format_outbound_assignment(self, info))
         return assignments
 
     def remove_files(self):
         if self.coursedir.course_id:
             """Delete assignment"""
-            self.log.info(
+            self.log.debug(
                 f"Unreleasing assignment_id {self.coursedir.assignment_id} on course code {self.coursedir.course_id}"
             )
 
@@ -356,7 +356,7 @@ class ExchangeList(ABCExchangeList, NBExchange):
             except requests.exceptions.Timeout:
                 self.fail("Timed out trying to reach the exchange service to 'delete' an assignment.")
 
-            self.log.info(f"Got back {r.status_code} after assignment unrelease")
+            self.log.debug(f"Got back {r.status_code} after assignment unrelease")
 
     def start(self):
         if self.remove:

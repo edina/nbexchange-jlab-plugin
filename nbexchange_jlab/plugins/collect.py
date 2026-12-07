@@ -45,7 +45,7 @@ class ExchangeCollect(ABCExchangeCollect, NBExchange):
                 else:
                     return self.check_timezone(assignment.duedate).strftime(self.timestamp_format)
             except MissingEntry as e:
-                self.log.info(f"Error occurred while trying to convert DueDate: {e}")
+                self.log.debug(f"Error occurred while trying to convert DueDate: {e}")
                 return None
 
     def do_collect(self):
@@ -150,15 +150,15 @@ class ExchangeCollect(ABCExchangeCollect, NBExchange):
                                 lms_user_id=lms_user_id,
                             )
                         except MissingEntry:
-                            self.log.info(
+                            self.log.debug(
                                 f"Unable to update: {student_id} with first_name={first_name}, last_name={last_name}"
                             )
                     self.download(submission, local_dest_path)
                 else:
                     if self.update:
-                        self.log.info(f"No newer submission to collect: {student_id} {self.coursedir.assignment_id}")
+                        self.log.debug(f"No newer submission to collect: {student_id} {self.coursedir.assignment_id}")
                     else:
-                        self.log.info(
+                        self.log.debug(
                             f"Submission already exists, use --update to update: {student_id} {self.coursedir.assignment_id}"  # noqa: E501
                         )
 

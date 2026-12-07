@@ -147,23 +147,20 @@ class Exchange(ABCExchange):
             raise NotImplementedError(f"HTTP Method {method} is not implemented")
 
     def common_download(self, query_url, detination_path):
-        self.log.info("common_download starts")
         try:
             r = self.api_request(query_url)
         except requests.exceptions.Timeout:
-            self.log.info("timeout failure")
             return {"success": False, "value": "Timed out trying to reach the exchange service."}
 
         self.log.debug(f"Common_download got back {r.status_code}  {r.headers['content-type']} after file download")
 
         if r.status_code > 399:
-            self.log.info("status_code > 399")
             return {"success": False, "value": f"status code {r.status_code}: error {r.content}"}  # noqa E501
 
         if r.headers["content-type"] == "application/gzip":
             tgz = r.content
             if not tgz:
-                self.log.info("not tgz")
+                self.log.debug("not tgz")
 
                 return {"success": False, "value": "zero data returned"}  # noqa E501
 
@@ -171,13 +168,11 @@ class Exchange(ABCExchange):
                 tar_file = io.BytesIO(tgz)
                 with tarfile.open(fileobj=tar_file) as handle:
                     handle.extractall(path=detination_path)
-                    self.log.info("success")
                     return {
                         "success": True,
                         "value": f"Extracted to {detination_path}",
                     }
             except Exception as e:  # TODO: exception handling
-                self.log.info("tarball failure")
                 if hasattr(e, "message"):
                     return {
                         "success": False,
