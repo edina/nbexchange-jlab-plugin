@@ -189,3 +189,14 @@
     }
   }
 }
+
+/* Bulk Autograder message dialog styling */
+.jp-nbexchange-message-error {
+  border-left: 4px solid var(--jp-error-color1);
+  padding-left: 12px;
+}
+
+.jp-nbexchange-message-info {
+  border-left: 4px solid var(--jp-info-color1);
+  padding-left: 12px;
+}

@@ -6,11 +6,21 @@ import { requestAPI } from '../handler';
 
 /**
  * A simple widget that displays text content in a scrollable pre element
+ * with accessibility attributes and type-specific styling
  */
 class MessageWidget extends Widget {
-  constructor(message: string) {
+  constructor(message: string, type: 'error' | 'info') {
     super();
-    this.node.className = 'jp-Dialog-content-text';
+    this.node.className = `jp-Dialog-content-text jp-nbexchange-message-${type}`;
+
+    // Add accessibility attributes for screen readers
+    if (type === 'error') {
+      this.node.setAttribute('role', 'alert');
+      this.node.setAttribute('aria-live', 'assertive');
+    } else {
+      this.node.setAttribute('aria-live', 'polite');
+    }
+
     const pre = document.createElement('pre');
     pre.style.maxHeight = '60vh';
     pre.style.overflowY = 'auto';
@@ -303,7 +313,7 @@ export class AssignmentsList {
   }
 
   public show_error(message: string): void {
-    const body = new MessageWidget(message);
+    const body = new MessageWidget(message, 'error');
 
     void showDialog({
       title: 'Bulk Autograder: Error',
@@ -314,7 +324,7 @@ export class AssignmentsList {
   }
 
   public show_info(message: string): void {
-    const body = new MessageWidget(message);
+    const body = new MessageWidget(message, 'info');
 
     void showDialog({
       title: 'Bulk Autograder: Success',
