@@ -4,6 +4,23 @@ import { showDialog, Dialog } from '@jupyterlab/apputils';
 
 import { requestAPI } from '../handler';
 
+/**
+ * A simple widget that displays text content in a scrollable pre element
+ */
+class MessageWidget extends Widget {
+  constructor(message: string) {
+    super();
+    this.node.className = 'jp-Dialog-content-text';
+    const pre = document.createElement('pre');
+    pre.style.maxHeight = '60vh';
+    pre.style.overflowY = 'auto';
+    pre.style.whiteSpace = 'pre-wrap';
+    pre.style.wordBreak = 'break-word';
+    pre.textContent = message;
+    this.node.appendChild(pre);
+  }
+}
+
 interface IAssignmentDetail {
   exchange: number;
   locally: number;
@@ -291,16 +308,11 @@ export class AssignmentsList {
 
   public show_error(message: string): void {
     console.error('Bulk Autograder showing Error:', message);
-    const body = document.createElement('pre');
-    body.style.maxHeight = '60vh';
-    body.style.overflowY = 'auto';
-    body.style.whiteSpace = 'pre-wrap';
-    body.style.wordBreak = 'break-word';
-    body.textContent = message;
+    const body = new MessageWidget(message);
 
     void showDialog({
-      title: 'Bulk Autograder Error',
-      body: body as any,
+      title: 'Bulk Autograder: Error',
+      body: body,
       buttons: [Dialog.okButton()],
       hasClose: false
     });
@@ -308,16 +320,11 @@ export class AssignmentsList {
 
   public show_info(message: string): void {
     console.info('Bulk Autograder showing Info:', message);
-    const body = document.createElement('pre');
-    body.style.maxHeight = '60vh';
-    body.style.overflowY = 'auto';
-    body.style.whiteSpace = 'pre-wrap';
-    body.style.wordBreak = 'break-word';
-    body.textContent = message;
+    const body = new MessageWidget(message);
 
     void showDialog({
-      title: 'Bulk Autograder',
-      body: body as any,
+      title: 'Bulk Autograder: Success',
+      body: body,
       buttons: [Dialog.okButton()],
       hasClose: false
     });
