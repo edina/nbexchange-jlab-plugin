@@ -87,9 +87,11 @@ class BaAssignmentsList(BaseListerClass):
             if not data["success"]:
                 response = response + "Failure.\n"
                 response = response + data["error"]
+                retvalue["success"] = False
             else:
                 response = response + "Success.\n"
                 response = response + data["log"]
+                retvalue["success"] = True
             retvalue["value"] = response
         return retvalue
 
@@ -102,6 +104,7 @@ class BaAssignmentsList(BaseListerClass):
 
         retvalue = {"success": False, "value": "Unable to correctly configure to do the autograde"}
         response = ""
+        all_success = True
         with self.yield_config() as config:
             api = NbGraderAPI(config=config)
             students = api.get_submitted_students(assignment_code)
@@ -111,11 +114,13 @@ class BaAssignmentsList(BaseListerClass):
                     response = response + f"Failure to autograde: {student}\n"
                     response = response + f"{data['log']}\n"
                     response = response + f"{data['error']}\n"
+                    all_success = False
                 else:
                     response = response + f"Success: {student}\n"
                     response = response + "The following traces were recorded:\n"
                     response = response + f"{data['log']}\n"
-                retvalue["value"] = response
+            retvalue["value"] = response
+            retvalue["success"] = all_success
         return retvalue
 
 
