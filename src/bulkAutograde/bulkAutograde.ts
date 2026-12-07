@@ -307,6 +307,7 @@ export class AssignmentsList {
   }
 
   public show_info(message: string): void {
+    console.info('Bulk Autograder showing Info:', message);
     const body = document.createElement('pre');
     body.style.maxHeight = '60vh';
     body.style.overflowY = 'auto';
