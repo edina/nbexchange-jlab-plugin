@@ -1,7 +1,6 @@
 """Tornado handlers for nbgrader course list web service."""
 
 # import contextlib
-import html
 import json
 import os
 from typing import Dict, Set
@@ -51,7 +50,7 @@ class BaAssignmentsList(BaseListerClass):
         if not get_current_course():
             return {"success": False, "value": "You need to have a current course code."}
 
-        if not self.check_enabled():
+        if not self.check_enabled(instructor_only=True):
             return {"success": False, "value": "You need to be an Instructor on this course to use this feature."}
 
         data: Dict = {}
@@ -62,33 +61,38 @@ class BaAssignmentsList(BaseListerClass):
             if history:
                 for assignment in history.keys():
                     api.coursedir.assignment_id = assignment
-                    local_submissions = api.get_submissions(assignment)
-                    data[assignment] = {"exchange": len(history[assignment]), "locally": len(local_submissions)}
+                    local_submissions = api.get_submitted_students(assignment)
+                    data[assignment] = {
+                        "exchange": len(history[assignment]),
+                        "locally": len(local_submissions) if local_submissions else 0,
+                    }
         retvalue = {"success": True, "value": data}
         return retvalue
 
     def do_collect(self, assignment_code: str = None) -> Dict:
-        if not self.check_enabled():
+        if not self.check_enabled(instructor_only=True):
             return {"success": False, "value": "You need to be an Instructor on this course to use this feature."}
 
         if not assignment_code:
-            return {"success": False, "value": "<p>You need to supply an assignment code.<\\p>"}
+            return {"success": False, "value": "You need to supply an assignment code."}
 
-        retvalue = {"success": False, "value": "<p>Unable to correctly configure to do the collect.<\\p>"}
+        retvalue = {"success": False, "value": "Unable to correctly configure to do the collect."}
         data: Dict = {}
-        response = '<section class="ba_response_section">\n'
+        response = ""
 
         with self.yield_config() as config:
             api = NbGraderAPI(config=config)
             data = api.collect(assignment_code)
 
             if not data["success"]:
-                response = response + '<p class="ba_response_failure">Failure.</p>\n'
-                response = response + html.escape(data["error"])
+                response = response + "Failure.\n"
+                response = response + data["error"]
+                retvalue["success"] = False
             else:
-                response = response + '<p class="ba_response_success">Success.</p>\n'
-                response = response + html.escape(data["log"])
-            retvalue["value"] = response + "</section>\n"
+                response = response + "Success.\n"
+                response = response + data["log"]
+                retvalue["success"] = True
+            retvalue["value"] = response
         return retvalue
 
     def do_autograde(self, assignment_code: str = None) -> Dict:
@@ -98,29 +102,25 @@ class BaAssignmentsList(BaseListerClass):
         if not assignment_code:
             return {"success": False, "value": "You need to supply an assignment code."}
 
-        retvalue = {"success": False, "value": "Unable to correctly configure to do the collect"}
+        retvalue = {"success": False, "value": "Unable to correctly configure to do the autograde"}
         response = ""
+        all_success = True
         with self.yield_config() as config:
             api = NbGraderAPI(config=config)
             students = api.get_submitted_students(assignment_code)
             for student in students:
                 data = api.autograde(assignment_code, student)
-                html_fragment = '<section class="ba_response_section">\n'
                 if not data["success"]:
-                    html_fragment = (
-                        html_fragment + f'<p class="ba_response_failure">Failure to autograde: {student}</p>\n'
-                    )
-                    html_fragment = html_fragment + f'<pre>\n{html.escape(data["log"])}\n</pre>\n'
-                    html_fragment = (
-                        html_fragment + f'<pre class="ba_response_failure">\n{html.escape(data["error"])}\n</pre>\n'
-                    )
+                    response = response + f"Failure to autograde: {student}\n"
+                    response = response + f"{data['log']}\n"
+                    response = response + f"{data['error']}\n"
+                    all_success = False
                 else:
-                    html_fragment = html_fragment + f'<p class="ba_response_success">Success: {student}</p>\n'
-                    html_fragment = html_fragment + "<p>The following traces were recorded:</p>\n"
-                    html_fragment = html_fragment + f'<pre>\n{html.escape(data["log"])}\n</pre>\n'
-                html_fragment = html_fragment + "</section>\n"
-                response = response + html_fragment
-                retvalue["value"] = response
+                    response = response + f"Success: {student}\n"
+                    response = response + "The following traces were recorded:\n"
+                    response = response + f"{data['log']}\n"
+            retvalue["value"] = response
+            retvalue["success"] = all_success
         return retvalue
 
 

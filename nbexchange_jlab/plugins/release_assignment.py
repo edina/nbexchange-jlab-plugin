@@ -72,8 +72,8 @@ class ExchangeReleaseAssignment(ABCExchangeReleaseAssignment, NBExchange):
 
     def upload(self, file):
         files = {"assignment": ("assignment.tar.gz", file)}
-        self.log.info(f"Source: {self.src_path}")
-        self.log.info("Destination: The exhange service")
+        self.log.debug(f"Source: {self.src_path}")
+        self.log.debug("Destination: The exchange service")
 
         url = f"assignment?course_id={quote_plus(self.coursedir.course_id)}&assignment_id={quote_plus(self.coursedir.assignment_id)}"  # noqa: E501
 
@@ -103,7 +103,7 @@ class ExchangeReleaseAssignment(ABCExchangeReleaseAssignment, NBExchange):
         if not data["success"]:
             self.fail(data["note"])
 
-        self.log.info(f"Released as: {self.coursedir.course_id} {self.coursedir.assignment_id}")
+        self.log.debug(f"Released as: {self.coursedir.course_id} {self.coursedir.assignment_id}")
 
     def copy_files(self):
         # Grab files from hard drive
